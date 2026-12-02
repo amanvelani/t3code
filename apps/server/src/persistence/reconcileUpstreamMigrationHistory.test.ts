@@ -15,6 +15,15 @@ import WorkflowSkippedRuns from "./Migrations/115_WorkflowSkippedRuns.ts";
 import WorkflowRunIndexes from "./Migrations/116_WorkflowRunIndexes.ts";
 import WorkflowRunTags from "./Migrations/117_WorkflowRunTags.ts";
 import ForkHistoryMembership from "./Migrations/118_ForkHistoryMembership.ts";
+import WorkflowMailSender from "./Migrations/119_WorkflowMailSender.ts";
+import WorkflowPools from "./Migrations/120_WorkflowPools.ts";
+import WorkflowRunSubject from "./Migrations/121_WorkflowRunSubject.ts";
+import PeerLinkReachabilityErrors from "./Migrations/122_PeerLinkReachabilityErrors.ts";
+import AgentFeedbackErrorCode from "./Migrations/123_AgentFeedbackErrorCode.ts";
+import WorkflowOpenedRunReceipts from "./Migrations/124_WorkflowOpenedRunReceipts.ts";
+import WorkflowRunTagIndex from "./Migrations/125_WorkflowRunTagIndex.ts";
+import PullRequestThreadIndex from "./Migrations/126_PullRequestThreadIndex.ts";
+import WorkflowRunReferenceLookup from "./Migrations/127_WorkflowRunReferenceLookup.ts";
 import { assert, it } from "@effect/vitest";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
@@ -133,6 +142,15 @@ const officialMigrations = [
   [114, "WorkflowRunIndexes", WorkflowRunIndexes],
   [115, "WorkflowRunTags", WorkflowRunTags],
   [116, "ForkHistoryMembership", ForkHistoryMembership],
+  [117, "WorkflowMailSender", WorkflowMailSender],
+  [118, "WorkflowPools", WorkflowPools],
+  [119, "WorkflowRunSubject", WorkflowRunSubject],
+  [120, "PeerLinkReachabilityErrors", PeerLinkReachabilityErrors],
+  [121, "AgentFeedbackErrorCode", AgentFeedbackErrorCode],
+  [122, "WorkflowOpenedRunReceipts", WorkflowOpenedRunReceipts],
+  [123, "WorkflowRunTagIndex", WorkflowRunTagIndex],
+  [124, "PullRequestThreadIndex", PullRequestThreadIndex],
+  [125, "WorkflowRunReferenceLookup", WorkflowRunReferenceLookup],
 ] as const;
 
 const seedOfficial = Effect.fnUntraced(function* (through: number) {
@@ -201,7 +219,7 @@ const content = Effect.gen(function* () {
   };
 });
 
-it.effect.each([65, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 101])(
+it.effect.each([65, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 101, 118])(
   "upgrades fork ledger at %s without losing existing content",
   (through) =>
     Effect.gen(function* () {
@@ -224,7 +242,7 @@ it.effect.each([65, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 
 
 it.effect.each([
   57, 62, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87,
-  88, 90, 96, 99, 116,
+  88, 90, 96, 99, 116, 125,
 ])("upgrades official history through %s once and preserves content", (through) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;

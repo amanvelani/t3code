@@ -53,7 +53,7 @@ export function DevTunnelSettings({
   const [error, setError] = useState<string | null>(null);
   const [pairingUrl, setPairingUrl] = useState<string | null>(null);
   const { copyToClipboard, isCopied } = useCopyToClipboard({
-    target: namedClipboardTarget(gt("pairing link")),
+    target: namedClipboardTarget(gt`pairing link`),
   });
   const state = query.data;
 
@@ -63,7 +63,7 @@ export function DevTunnelSettings({
     const result = await setEnabled({ environmentId, input: { enabled } });
     if (result._tag === "Failure") {
       const failure = squashAtomCommandFailure(result);
-      setError(failure instanceof Error ? failure.message : gt("Could not configure Dev Tunnels."));
+      setError(failure instanceof Error ? failure.message : gt`Could not configure Dev Tunnels.`);
     }
     setBusy(false);
   };
@@ -75,7 +75,7 @@ export function DevTunnelSettings({
     const connectToken = await issueToken({ environmentId, input: {} });
     if (connectToken._tag === "Failure") {
       const failure = squashAtomCommandFailure(connectToken);
-      setError(failure instanceof Error ? failure.message : gt("Could not issue tunnel access."));
+      setError(failure instanceof Error ? failure.message : gt`Could not issue tunnel access.`);
       setBusy(false);
       return;
     }
@@ -83,16 +83,14 @@ export function DevTunnelSettings({
       const result = await createPairingCredential({
         environmentId,
         input: {
-          label: gt("Dev Tunnels"),
+          label: gt`Dev Tunnels`,
           reusable: true,
           scopes: AuthStandardClientScopes,
         },
       });
       if (result._tag === "Failure") {
         const failure = squashAtomCommandFailure(result);
-        setError(
-          failure instanceof Error ? failure.message : gt("Could not create a pairing link."),
-        );
+        setError(failure instanceof Error ? failure.message : gt`Could not create a pairing link.`);
       } else {
         const issued = result.value;
         onPairingLinkCreated(issued);
@@ -103,7 +101,7 @@ export function DevTunnelSettings({
         setPairingUrl(url.toString());
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : gt("Could not create a pairing link."));
+      setError(cause instanceof Error ? cause.message : gt`Could not create a pairing link.`);
     }
     setBusy(false);
   };
@@ -115,10 +113,8 @@ export function DevTunnelSettings({
         description={
           state?.url ??
           (state?.status === "starting"
-            ? gt("Connecting…")
-            : gt(
-                "Private access from T3 Code apps and browsers. Install devtunnel and sign in on this server first.",
-              ))
+            ? gt`Connecting…`
+            : gt`Private access from T3 Code apps and browsers. Install devtunnel and sign in on this server first.`)
         }
         status={
           error || state?.error || query.error ? (
@@ -147,7 +143,7 @@ export function DevTunnelSettings({
               </Button>
             ) : null}
             <Switch
-              aria-label={gt("Enable Dev Tunnels")}
+              aria-label={gt`Enable Dev Tunnels`}
               checked={state?.enabled ?? false}
               disabled={busy || !canEdit || state === null}
               onCheckedChange={(enabled) => void toggle(enabled)}
@@ -177,7 +173,7 @@ export function DevTunnelSettings({
           </DialogHeader>
           <DialogPanel>
             <Textarea
-              aria-label={gt("Dev Tunnels pairing link")}
+              aria-label={gt`Dev Tunnels pairing link`}
               readOnly
               value={pairingUrl ?? ""}
               rows={4}
@@ -193,7 +189,7 @@ export function DevTunnelSettings({
                 if (pairingUrl) copyToClipboard(pairingUrl, undefined);
               }}
             >
-              {isCopied ? gt("Copied") : gt("Copy link")}
+              {isCopied ? gt`Copied` : gt`Copy link`}
             </Button>
           </DialogFooter>
         </DialogPopup>

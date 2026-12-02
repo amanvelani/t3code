@@ -123,15 +123,15 @@ export function DesktopWebLinkCoordinator() {
 
   const reportFailure = (url: string, description = url) =>
     toastManager.add(
-      stackedThreadToast({ type: "error", title: gt("Could not open the link"), description }),
+      stackedThreadToast({ type: "error", title: gt`Could not open the link`, description }),
     );
 
   const reportPairingFailure = (error: unknown) =>
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: gt("Could not add backend"),
-        description: thrownErrorMessage(error, m) ?? gt("Failed to add backend."),
+        title: gt`Could not add backend`,
+        description: thrownErrorMessage(error, m) ?? gt`Failed to add backend.`,
       }),
     );
 
@@ -153,15 +153,12 @@ export function DesktopWebLinkCoordinator() {
     if (isHostedStaticApp() && isTunnel) {
       reportPairingFailure(
         new Error(
-          gt(
-            "Private Dev Tunnels are not supported in the hosted web app. Use the T3 Code desktop app or connect directly.",
-          ),
+          gt`Private Dev Tunnels are not supported in the hosted web app. Use the T3 Code desktop app or connect directly.`,
         ),
       );
       return;
     }
-    const confirmed =
-      (await requestConfirmDialog(gt("Add the backend at {origin}?", { origin }))) ?? false;
+    const confirmed = (await requestConfirmDialog(gt`Add the backend at ${{ origin }}?`)) ?? false;
     if (!confirmed) return;
     const result = await connectPairingEnvironment({ pairingUrl });
     if (result._tag === "Failure") {
@@ -171,8 +168,8 @@ export function DesktopWebLinkCoordinator() {
     pairedUrlsRef.current.add(pairingUrl);
     toastManager.add({
       type: "success",
-      title: gt("Backend added"),
-      description: gt("The environment is saved and will reconnect on app startup."),
+      title: gt`Backend added`,
+      description: gt`The environment is saved and will reconnect on app startup.`,
     });
   };
 
@@ -182,7 +179,7 @@ export function DesktopWebLinkCoordinator() {
       reportFailure(url);
       return null;
     }
-    const project = await openScratchProject(environmentId, gt("Could not open the link"));
+    const project = await openScratchProject(environmentId, gt`Could not open the link`);
     if (!project) return null;
     const opened = await openThread(scopeProjectRef(project.environmentId, project.id));
     if (!opened) {
@@ -239,9 +236,9 @@ export function DesktopWebLinkCoordinator() {
           toastManager.add(
             stackedThreadToast({
               type: "error",
-              title: gt("Dev Tunnel sign-in failed"),
+              title: gt`Dev Tunnel sign-in failed`,
               description:
-                error instanceof Error ? error.message : gt("Failed to authenticate Dev Tunnel."),
+                error instanceof Error ? error.message : gt`Failed to authenticate Dev Tunnel.`,
             }),
           );
         }
@@ -249,15 +246,15 @@ export function DesktopWebLinkCoordinator() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt("Dev Tunnel sign-in failed"),
-            description: gt("No pending sign-in request matched this response."),
+            title: gt`Dev Tunnel sign-in failed`,
+            description: gt`No pending sign-in request matched this response.`,
           }),
         );
       } else {
         toastManager.add({
           type: "success",
-          title: gt("Dev Tunnel reconnected"),
-          description: gt("Authenticated and reconnecting Dev Tunnel route."),
+          title: gt`Dev Tunnel reconnected`,
+          description: gt`Authenticated and reconnecting Dev Tunnel route.`,
         });
       }
       return;
