@@ -8,7 +8,7 @@ import * as IssueTrackerBindings from "../IssueTrackerBindings.ts";
 import { runMigrations } from "../Migrations.ts";
 
 it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
-  "105_IssueTrackerAdditionalScopes",
+  "103_IssueTrackerAdditionalScopes",
   (it) => {
     it.effect("keeps a one-team binding and saves and replaces extra teams", () =>
       Effect.gen(function* () {

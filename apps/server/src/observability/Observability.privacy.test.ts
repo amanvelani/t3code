@@ -11,6 +11,7 @@ import { OtlpSerialization, type OtlpTracer } from "effect/observability";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerHttp from "../http.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as ResourceAttribution from "../resourceTelemetry/ResourceAttribution.ts";
 import * as BrowserTraceCollector from "./BrowserTraceCollector.ts";
 import * as Observability from "./Observability.ts";
@@ -59,6 +60,7 @@ it.effect("disables every OTLP endpoint check without sending configured credent
   }).pipe(
     Effect.provide(
       OtlpEndpointCheck.layer.pipe(
+        Layer.provide(Layer.mock(ServerSettings.ServerSettingsService)({})),
         Layer.provide(layerConfig),
         Layer.provide(layerCollector(requests)),
         Layer.provide(NodeServices.layer),

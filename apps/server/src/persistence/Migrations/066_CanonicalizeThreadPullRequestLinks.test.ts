@@ -64,7 +64,7 @@ const layer = it.layer(
   ),
 );
 
-layer("066_CanonicalizeThreadPullRequestLinks", (it) => {
+layer("064_CanonicalizeThreadPullRequestLinks", (it) => {
   it.effect("migrates single links once, preserves arrays, and keeps links after a rebuild", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;

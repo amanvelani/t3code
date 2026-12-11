@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// Renders the plain black Android launcher and splash artwork.
+// Renders the plain black Android launcher artwork.
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -13,7 +13,6 @@ import sharp from "sharp";
 
 // Android applies its own mask to these full-bleed black canvases.
 const ADAPTIVE_CANVAS = 432;
-const SPLASH_CANVAS = 1152;
 const OUTPUT_DIRECTORY = "apps/mobile/assets";
 
 export class AndroidIconRenderError extends Schema.TaggedError<AndroidIconRenderError>()(
@@ -44,9 +43,6 @@ const exportAndroidIcons = Effect.gen(function* () {
       "android-icon-background-nightly.png",
       yield* solidCanvas("nightly-background", ADAPTIVE_CANVAS),
     ],
-    ["android-splash-icon-dev.png", yield* solidCanvas("dev-splash", SPLASH_CANVAS)],
-    ["android-splash-icon-nightly.png", yield* solidCanvas("nightly-splash", SPLASH_CANVAS)],
-    ["android-splash-icon-prod.png", yield* solidCanvas("prod-splash", SPLASH_CANVAS)],
   ] as const;
   for (const [name, contents] of outputs) {
     yield* fs.writeFile(path.join(repositoryRoot, OUTPUT_DIRECTORY, name), contents);

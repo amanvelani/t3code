@@ -10,7 +10,7 @@ import * as EventStore from "../../orchestration-v2/EventStore.ts";
 import * as ProjectionReplay from "../../orchestration-v2/testkit/ProjectionReplay.ts";
 import * as ProjectionStore from "../../orchestration-v2/ProjectionStore.ts";
 import { runMigrations } from "../Migrations.ts";
-import Migration0068 from "./068_RepairClientSettlementTimestamps.ts";
+import Migration0066 from "./068_RepairClientSettlementTimestamps.ts";
 
 const layer = it.layer(
   ProjectionReplay.layer.pipe(
@@ -30,7 +30,7 @@ const manualAt = "2026-10-01T00:00:00.000Z";
 const plusSeconds = (iso: string, seconds: number) =>
   DateTime.makeUnsafe(iso).pipe(DateTime.add({ seconds }), DateTime.formatIso);
 
-layer("068_RepairClientSettlementTimestamps", (it) => {
+layer("066_RepairClientSettlementTimestamps", (it) => {
   it.effect("repairs only sweep stamps, preserves overrides, and survives a V2 rebuild", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
@@ -362,7 +362,7 @@ layer("068_RepairClientSettlementTimestamps", (it) => {
       ]);
       const repaired = yield* snapshot;
       assert.deepEqual(yield* runMigrations({ toMigrationInclusive: 68 }), []);
-      yield* Migration0068;
+      yield* Migration0066;
       assert.deepEqual(yield* snapshot, repaired);
 
       const maintenance = yield* ProjectionReplay.ProjectionReplay;
