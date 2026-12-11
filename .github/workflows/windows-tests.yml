@@ -6,7 +6,7 @@
 #   gh workflow run windows-tests.yml --ref <branch> -f package=apps/server \
 #     -f files="src/process/externalLauncher.test.ts src/cli/theme.test.ts"
 #   gh run watch && gh run view --log-failed
-name: Fork nightly validation
+name: Windows Tests
 
 on:
   workflow_dispatch:
@@ -26,13 +26,12 @@ permissions:
 jobs:
   test:
     name: Test (${{ inputs.package || 'all non-server' }})
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-8vcpu-windows-2025
     timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          fetch-depth: 20
           sparse-checkout: |
             /*
             !/.repos/
@@ -80,8 +79,3 @@ jobs:
             Set-Location $package
             vp test run $files.Split(' ')
           }
-
-      - name: Check fork integration
-        if: always()
-        shell: pwsh
-        run: vp run check:changed 98a435d242584e85c1053ce7996f6e0e6ed9f9c8 --compact --concurrency 2
