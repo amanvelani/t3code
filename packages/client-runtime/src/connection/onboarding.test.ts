@@ -1029,11 +1029,10 @@ describe("pairing directly over T3 Connect", () => {
           tunnelToken: "existing-tunnel-token",
         });
 
-        // Update 1: Change label, omit tunnelToken -> preserves existing tunnelToken
+        // An omitted token keeps access to the same tunnel.
         const update1 = yield* prepareBearerConnectionUpdate({
           input: {
             environmentId,
-            label: "Renamed Tunnel",
             httpBaseUrl: devTunnelUrl,
           },
           entry: Option.some(existingEntry),
@@ -1048,7 +1047,6 @@ describe("pairing directly over T3 Connect", () => {
         const update2 = yield* prepareBearerConnectionUpdate({
           input: {
             environmentId,
-            label: "Moved to LAN",
             httpBaseUrl: "http://192.168.1.100:3773/",
           },
           entry: Option.some(existingEntry),
@@ -1059,7 +1057,6 @@ describe("pairing directly over T3 Connect", () => {
         const movedTunnel = yield* prepareBearerConnectionUpdate({
           input: {
             environmentId,
-            label: "Another tunnel",
             httpBaseUrl: "https://another.usw2.devtunnels.ms/",
           },
           entry: Option.some(existingEntry),
@@ -1072,7 +1069,6 @@ describe("pairing directly over T3 Connect", () => {
         const update3Error = yield* prepareBearerConnectionUpdate({
           input: {
             environmentId,
-            label: "Invalid LAN with Tunnel Token",
             httpBaseUrl: "http://192.168.1.100:3773/",
             tunnelToken: "should-fail",
           },

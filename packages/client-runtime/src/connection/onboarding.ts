@@ -58,6 +58,7 @@ import {
   connectionRoutes,
   isRelayLearnedRoute,
   routeEntry,
+  routeHttpBaseUrl,
   signsInThroughConnect,
   sshTargetKey,
 } from "./routes.ts";
