@@ -19,6 +19,7 @@ const layer = it.layer(
     Layer.provide(
       Layer.mock(AzureDevOpsCli.AzureDevOpsCli)({
         execute: mockedExecute,
+        organizationViewer: () => Effect.succeed(null),
       }),
     ),
     Layer.provide(NodeServices.layer),

@@ -1,3 +1,5 @@
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { SourceControlProviderKind } from "@t3tools/contracts";
 import type * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
@@ -49,6 +51,12 @@ it.effect("names the remote's repository when reading the default branch", () =>
   );
   const support = Layer.mergeAll(
     TestSourceControlHost.layer({ process: { run } }),
+    Layer.succeed(
+      HttpClient.HttpClient,
+      HttpClient.make((request) =>
+        Effect.succeed(HttpClientResponse.fromWeb(request, new Response(null, { status: 401 }))),
+      ),
+    ),
     NodeServices.layer,
   );
   return Effect.gen(function* () {

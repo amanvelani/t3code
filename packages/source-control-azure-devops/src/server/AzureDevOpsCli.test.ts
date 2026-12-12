@@ -1,3 +1,5 @@
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it, afterEach, describe, expect, vi } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -34,6 +36,12 @@ const layerSupport = Layer.mergeAll(
         input.command === "git" ? Effect.succeed(processOutput("")) : mockRun(input),
     },
   }),
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request) =>
+      Effect.succeed(HttpClientResponse.fromWeb(request, new Response(null, { status: 401 }))),
+    ),
+  ),
   NodeServices.layer,
   Layer.succeed(HostProcess.Platform, "linux"),
 );
@@ -508,6 +516,163 @@ describe("AzureDevOpsCli.layer", () => {
       assert.strictEqual(error.cause, cause);
     }).pipe(Effect.provide(layer)),
   );
+});
+
+describe("Azure DevOps organization credentials", () => {
+  const first = "11111111-1111-1111-1111-111111111111";
+  const second = "22222222-2222-2222-2222-222222222222";
+  const authLayer = (tenant: (url: string) => string, environment: NodeJS.ProcessEnv = {}) =>
+    AzureDevOpsCli.layer.pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          NodeServices.layer,
+          Layer.succeed(HostProcess.Environment, environment),
+          Layer.succeed(HostProcess.Platform, "linux"),
+          TestSourceControlHost.layer({ process: { run: mockRun } }),
+          Layer.succeed(
+            HttpClient.HttpClient,
+            HttpClient.make((request) => {
+              const id = tenant(request.url);
+              if (request.method === "HEAD") {
+                assert.isUndefined(request.headers.authorization);
+                return Effect.succeed(
+                  HttpClientResponse.fromWeb(
+                    request,
+                    new Response(null, {
+                      status: 401,
+                      headers: { "x-vss-resourcetenant": id },
+                    }),
+                  ),
+                );
+              }
+              assert.strictEqual(request.url, "https://dev.azure.com/b/_apis/connectionData");
+              assert.strictEqual(request.headers.authorization, "Bearer secret-" + second);
+              return Effect.succeed(
+                HttpClientResponse.fromWeb(
+                  request,
+                  Response.json({
+                    authenticatedUser: {
+                      properties: { Account: { $value: "reviewer@b.example" } },
+                    },
+                  }),
+                ),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  const show = (org: string) => ({
+    cwd: "/repo",
+    remoteUrl: "git@ssh.dev.azure.com:v3/" + org + "/P/R",
+    args: ["repos", "pr", "show", "--detect", "true", "--id", "7"],
+  });
+
+  it.effect("isolates concurrent organizations across PRs, work items and viewer lookup", () => {
+    const lookup = vi.fn((url: string) => (url.includes("/a/") ? first : second));
+    return Effect.gen(function* () {
+      mockRun.mockImplementation(({ args, command }) => {
+        if (command === "git")
+          return Effect.succeed(
+            processOutput("origin\thttps://dev.azure.com/b/P/_git/R (fetch)\n"),
+          );
+        if (args[0] === "account") {
+          assert.deepStrictEqual(args.slice(0, 6), [
+            "account",
+            "get-access-token",
+            "--tenant",
+            args[3],
+            "--resource",
+            "499b84ac-1321-427f-aa17-267ca6975798",
+          ]);
+          return Effect.succeed(processOutput("secret-" + args[3] + "\n"));
+        }
+        return Effect.succeed(processOutput("{}"));
+      });
+      const az = yield* AzureDevOpsCli.AzureDevOpsCli;
+      yield* Effect.all(
+        [
+          az.execute(show("a")),
+          az.execute(show("b")),
+          az.execute({
+            cwd: "/repo",
+            args: [
+              "boards",
+              "work-item",
+              "show",
+              "--organization",
+              "https://dev.azure.com/b",
+              "--id",
+              "42",
+            ],
+          }),
+        ],
+        { concurrency: "unbounded" },
+      );
+      assert.strictEqual(yield* az.organizationViewer("/repo"), "reviewer@b.example");
+      assert.strictEqual(lookup.mock.calls.filter(([url]) => url.endsWith("/")).length, 2);
+      const calls = mockRun.mock.calls.map(([call]) => call);
+      assert.strictEqual(calls.filter((call) => call.args[0] === "account").length, 2);
+      const commands = calls.filter((call) => call.operation === "AzureDevOpsCli.execute");
+      assert.strictEqual(commands.length, 3);
+      for (const { env, args } of commands) {
+        assert.strictEqual(
+          env?.AZURE_DEVOPS_EXT_PAT,
+          "secret-" + (args.includes("https://dev.azure.com/a") ? first : second),
+        );
+        assert.isString(env?.AZURE_CONFIG_DIR);
+        assert.strictEqual(env?.AZURE_EXTENSION_DIR, "/custom/extensions");
+        assert.notInclude(args.join(" "), "secret-");
+      }
+      assert.strictEqual(new Set(commands.map((call) => call.env?.AZURE_CONFIG_DIR)).size, 3);
+    }).pipe(Effect.provide(authLayer(lookup, { AZURE_EXTENSION_DIR: "/custom/extensions" })));
+  });
+
+  it.effect("does not run a write under a different signed-in tenant if acquisition fails", () =>
+    Effect.gen(function* () {
+      mockRun.mockImplementation(({ args }) =>
+        Effect.succeed(processOutput(args[1] === "show" ? first : "")),
+      );
+      const az = yield* AzureDevOpsCli.AzureDevOpsCli;
+      const error = yield* Effect.flip(
+        az.execute({
+          ...show("b"),
+          args: ["repos", "pr", "update", "--detect", "true", "--id", "7", "--status", "completed"],
+        }),
+      );
+      assert.instanceOf(error, AzureDevOpsCli.AzureDevOpsCliAuthenticationError);
+      assert.include(error.detail, "az login --tenant " + second);
+      assert.isFalse(mockRun.mock.calls.some(([call]) => call.args[0] === "repos"));
+    }).pipe(Effect.provide(authLayer(() => second))),
+  );
+
+  it.effect("preserves explicitly configured PAT authentication without probing tenants", () => {
+    const lookup = vi.fn(() => first);
+    return Effect.gen(function* () {
+      mockRun.mockReturnValue(Effect.succeed(processOutput("{}")));
+      const az = yield* AzureDevOpsCli.AzureDevOpsCli;
+      yield* az.execute(show("a"));
+      assert.strictEqual(lookup.mock.calls.length, 0);
+      assert.strictEqual(mockRun.mock.calls.length, 1);
+      assert.isUndefined(mockRun.mock.calls[0]?.[0].env);
+    }).pipe(Effect.provide(authLayer(lookup, { AZURE_DEVOPS_EXT_PAT: "configured" })));
+  });
+
+  it.effect("keeps existing credentials for an unknown tenant and skips non-cloud hosts", () => {
+    const lookup = vi.fn(() => "00000000-0000-0000-0000-000000000000");
+    return Effect.gen(function* () {
+      mockRun.mockReturnValue(Effect.succeed(processOutput("{}")));
+      const az = yield* AzureDevOpsCli.AzureDevOpsCli;
+      yield* az.execute(show("a"));
+      yield* az.execute({
+        cwd: "/repo",
+        args: ["devops", "invoke", "--organization", "https://dev.azure.com.example.org/a"],
+      });
+      assert.deepStrictEqual(lookup.mock.calls, [["https://dev.azure.com/a/"]]);
+      assert.strictEqual(mockRun.mock.calls.length, 2);
+      for (const [call] of mockRun.mock.calls) assert.isUndefined(call.env);
+    }).pipe(Effect.provide(authLayer(lookup)));
+  });
 });
 
 describe("azureCliInvocation", () => {

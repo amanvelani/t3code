@@ -774,6 +774,96 @@ it.effect("says where each repository carries on, and from nothing it has run ou
   }),
 );
 
+it.effect("keeps Azure reviewers separate across organizations on dev.azure.com", () =>
+  Effect.gen(function* () {
+    const provider = SourceControlProviderKind.make("azure-devops");
+    const service = yield* makeService({
+      projects: ["one", "two"].map((org) =>
+        project({
+          id: org,
+          title: org,
+          workspaceRoot: "/" + org,
+          repository: org + "/project/_git/web",
+          provider,
+          host: "dev.azure.com",
+        }),
+      ),
+      providers: [
+        fakePullRequestProvider(provider, {
+          ...keyedByCanonicalKey,
+          getViewer: ({ cwd }) => Effect.succeed(cwd.slice(1) + "@example.org"),
+          listChangeRequests: ({ cwd, viewer }) => {
+            assert.strictEqual(viewer, cwd.slice(1) + "@example.org");
+            return Effect.succeed({
+              items: [changeRequest(1, "2026-07-02T00:00:00Z")],
+              continues: false,
+              truncated: false,
+            });
+          },
+        }),
+      ],
+    });
+    const result = yield* service.list({ state: "open" });
+    assert.deepStrictEqual(result.entries.map((row) => row.viewer).sort(), [
+      "one@example.org",
+      "two@example.org",
+    ]);
+    assert.deepStrictEqual(result.viewers, {});
+    assert.strictEqual(result.providers.length, 1);
+    const second = yield* service.list({ state: "open", projectId: "two" as ProjectId });
+    assert.strictEqual(second.entries[0]?.viewer, "two@example.org");
+  }),
+);
+
+it.effect("reports a tenant sign-in failure without hiding another Azure organization", () =>
+  Effect.gen(function* () {
+    const provider = SourceControlProviderKind.make("azure-devops");
+    const service = yield* makeService({
+      projects: ["one", "two"].map((org) =>
+        project({
+          id: org,
+          title: org,
+          workspaceRoot: "/" + org,
+          repository: org + "/project/_git/web",
+          provider,
+          host: "dev.azure.com",
+        }),
+      ),
+      providers: [
+        fakePullRequestProvider(provider, {
+          ...keyedByCanonicalKey,
+          getViewer: ({ cwd }) =>
+            cwd === "/one"
+              ? Effect.succeed("one@example.org")
+              : Effect.fail(
+                  new PullRequestProviderError({
+                    provider,
+                    operation: "getViewer",
+                    reason: "unauthenticated",
+                    detail: "Run az login --tenant two",
+                  }),
+                ),
+          listChangeRequests: () =>
+            Effect.succeed({
+              items: [changeRequest(1, "2026-07-02T00:00:00Z")],
+              truncated: false,
+              continues: false,
+            }),
+        }),
+      ],
+    });
+    const result = yield* service.list({ state: "open" });
+    assert.deepStrictEqual(
+      result.entries.map((row) => row.projectId),
+      ["one"],
+    );
+    assert.deepStrictEqual(
+      result.errors.map((row) => row.message),
+      ["Run az login --tenant two"],
+    );
+  }),
+);
+
 it.effect("uses a provider's raw cursor advance when it consumed malformed rows", () =>
   Effect.gen(function* () {
     const service = yield* makeService({

@@ -540,8 +540,13 @@ export const make = Effect.gen(function* () {
   };
 
   return AzureDevOpsPullRequestCli.of({
-    getViewer: Effect.fn("AzureDevOpsPullRequestCli.getViewer")(function (input) {
-      return executeJson({ cwd: input.cwd, args: ["account", "show", "--query", "user"] }).pipe(
+    getViewer: Effect.fn("AzureDevOpsPullRequestCli.getViewer")(function* (input) {
+      const viewer = yield* azure.organizationViewer(input.cwd);
+      if (viewer) return viewer;
+      return yield* executeJson({
+        cwd: input.cwd,
+        args: ["account", "show", "--query", "user"],
+      }).pipe(
         Effect.flatMap((result): Effect.Effect<string, AzureDevOpsPullRequestCliError> => {
           const decoded = decodeViewerJson(`{"user":${result.stdout.trim() || "null"}}`);
           if (!Result.isSuccess(decoded)) {

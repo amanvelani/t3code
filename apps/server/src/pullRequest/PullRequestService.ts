@@ -371,6 +371,26 @@ export interface SupportedProject {
   readonly repositoryKey: string | null;
 }
 
+function viewerScope(host: string, kind: SourceControlProviderKind, canonicalKey: string) {
+  if (kind !== "azure-devops") return host;
+  const [domain, first, second] = canonicalKey.toLowerCase().split("/");
+  const org =
+    domain === "ssh.dev.azure.com" || domain === "vs-ssh.visualstudio.com"
+      ? second
+      : domain === "dev.azure.com"
+        ? first
+        : undefined;
+  return org ? host + "/" + org : host;
+}
+
+function projectViewerScope(project: SupportedProject) {
+  return viewerScope(
+    project.host,
+    project.kind,
+    project.project.repositoryIdentity?.canonicalKey ?? project.remote,
+  );
+}
+
 interface WorkspaceProjects {
   /** Every project read, with its repository identity resolved. */
   readonly projects: ReadonlyArray<OrchestrationProjectShell>;
@@ -462,6 +482,7 @@ function unavailableRequirement(
   requirementOf: UnavailableRequirementOf,
   error: PullRequestProviderError,
 ): string | undefined {
+  if (error.provider === "azure-devops" && error.reason === "unauthenticated") return error.detail;
   const requirement = requirementOf(error.provider);
   if (requirement === undefined) return undefined;
   return error.reason === "missing-tool" ? requirement.missing : requirement.unauthenticated;
@@ -1040,8 +1061,9 @@ export const make = Effect.gen(function* () {
           const registered = registry.get(kind);
           const api = registered?.servesHost?.(host) === false ? null : registered;
           if (api !== null) {
-            const roots = viewerRoots.get(host);
-            if (roots === undefined) viewerRoots.set(host, [project.workspaceRoot]);
+            const scope = viewerScope(host, kind, identity.canonicalKey);
+            const roots = viewerRoots.get(scope);
+            if (roots === undefined) viewerRoots.set(scope, [project.workspaceRoot]);
             else if (!roots.includes(project.workspaceRoot)) roots.push(project.workspaceRoot);
           }
           const repositoryKey =
@@ -1273,15 +1295,20 @@ export const make = Effect.gen(function* () {
   };
 
   type ResolvedViewer = {
+    readonly scope: string;
     readonly host: string;
     readonly kind: SourceControlProviderKind;
     readonly viewer: string | null;
     readonly error: PullRequestProviderError | null;
   };
-  const viewersByHost = new Map<string, { readonly at: number; readonly result: ResolvedViewer }>();
+  const viewersByScope = new Map<
+    string,
+    { readonly at: number; readonly result: ResolvedViewer }
+  >();
   const viewerFlights = yield* Cache.makeWith(
     (key: string): Effect.Effect<ResolvedViewer> => {
-      const [host, kind, roots] = JSON.parse(key) as [
+      const [scope, host, kind, roots] = JSON.parse(key) as [
+        string,
         string,
         SourceControlProviderKind,
         ReadonlyArray<string>,
@@ -1293,16 +1320,18 @@ export const make = Effect.gen(function* () {
       const api = withRateLimitBackoff(registered, host, rateLimits, { viewerAllowsPause: true });
       return Effect.firstSuccessOf(roots.map((cwd) => api.getViewer({ cwd, host }))).pipe(
         Effect.map((viewer) => ({
+          scope,
           host,
           kind,
           viewer: viewer as string | null,
           error: null as PullRequestProviderError | null,
         })),
         Effect.tap((result) =>
-          Effect.map(Clock.currentTimeMillis, (at) => viewersByHost.set(host, { at, result })),
+          Effect.map(Clock.currentTimeMillis, (at) => viewersByScope.set(scope, { at, result })),
         ),
         Effect.catch((error) =>
           Effect.succeed({
+            scope,
             host,
             kind,
             viewer: null,
@@ -1325,25 +1354,28 @@ export const make = Effect.gen(function* () {
     options?: { readonly allowPaused: boolean },
   ) =>
     Effect.forEach(
-      [...new Set(projects.map(({ host }) => host))],
-      (host) =>
+      [...new Set(projects.map(projectViewerScope))],
+      (scope) =>
         Effect.flatMap(Clock.currentTimeMillis, (now): Effect.Effect<ResolvedViewer> => {
-          const held = viewersByHost.get(host);
-          if (held !== undefined && now - held.at <= Duration.toMillis(VIEWER_CACHE_TTL)) {
+          const held = viewersByScope.get(scope);
+          const ttl = held?.result.kind === "azure-devops" ? Duration.minutes(1) : VIEWER_CACHE_TTL;
+          if (held !== undefined && now - held.at <= Duration.toMillis(ttl)) {
             return Effect.succeed(held.result);
           }
-          const forHost = projects.filter((project) => project.host === host);
+          const forHost = projects.filter((project) => projectViewerScope(project) === scope);
+          const host = forHost[0]!.host;
           const api = forHost[0]!.api;
           // Include deduplicated checkouts too; one unreadable worktree must not mark the whole host signed out.
           const roots =
-            viewerRoots.get(host) ?? forHost.map(({ project }) => project.workspaceRoot);
-          const key = JSON.stringify([host, api.kind, [...new Set(roots)].sort()]);
+            viewerRoots.get(scope) ?? forHost.map(({ project }) => project.workspaceRoot);
+          const key = JSON.stringify([scope, host, api.kind, [...new Set(roots)].sort()]);
           if (options?.allowPaused === true) return Cache.get(viewerFlights, key);
           // Check pauses outside the shared lookup so background reads cannot spawn repeated failing CLIs and extend the pause.
           return rateLimits.check({ provider: api.kind, host }).pipe(
             Effect.flatMap(() => Cache.get(viewerFlights, key)),
             Effect.catch((error) =>
               Effect.succeed<ResolvedViewer>({
+                scope,
                 host,
                 kind: api.kind,
                 viewer: null,
@@ -1397,6 +1429,7 @@ export const make = Effect.gen(function* () {
     const viewer = input.viewer.toLowerCase();
     return {
       ...(input.item.stack === undefined ? {} : { stack: input.item.stack }),
+      ...(input.project.kind === "azure-devops" ? { viewer: input.viewer } : {}),
       provider: input.project.api.kind,
       host: input.project.host,
       projectId: input.project.project.id,
@@ -1452,12 +1485,23 @@ export const make = Effect.gen(function* () {
 
     const viewerResults = yield* resolveViewers(projects, viewerRoots);
     const viewers: Record<string, string> = {};
+    const scopedViewers = new Map(viewerResults.map((result) => [result.scope, result]));
+    const viewerFor = (project: SupportedProject) =>
+      scopedViewers.get(projectViewerScope(project))?.viewer;
+    const summaries = new Map<string, ResolvedViewer>();
     for (const result of viewerResults) {
-      if (result.viewer !== null) viewers[result.host] = result.viewer;
+      if (result.viewer !== null || !summaries.has(result.host)) summaries.set(result.host, result);
+    }
+    for (const result of summaries.values()) {
+      if (
+        result.viewer !== null &&
+        viewerResults.every((other) => other.host !== result.host || other.viewer === result.viewer)
+      )
+        viewers[result.host] = result.viewer;
     }
 
     const providers: ReadonlyArray<PullRequestProviderSummary> = [
-      ...viewerResults.map((result) => {
+      ...[...summaries.values()].map((result) => {
         const capabilities = projects.find((project) => project.host === result.host)?.api
           .capabilities;
         return {
@@ -1487,14 +1531,20 @@ export const make = Effect.gen(function* () {
       continuation === null
         ? projects
         : projects.filter(({ cursorKey }) => continuation.has(cursorKey));
-    const readable = selected.filter(({ host }) => viewers[host] !== undefined);
+    const readable = selected.filter((project) => viewerFor(project) != null);
     const unreadable = selected
-      .filter(({ host }) => viewers[host] === undefined)
-      .map(({ project, repository }) => ({
-        projectId: project.id,
-        projectTitle: project.title,
-        message: `${repository} could not be read.`,
-      }));
+      .filter((project) => viewerFor(project) == null)
+      .map((item) => {
+        const error = scopedViewers.get(projectViewerScope(item))?.error;
+        return {
+          projectId: item.project.id,
+          projectTitle: item.project.title,
+          message:
+            error?.provider === "azure-devops" && error.reason === "unauthenticated"
+              ? error.detail
+              : `${item.repository} could not be read.`,
+        };
+      });
     if (readable.length === 0) {
       const listResult: PullRequestListResult = {
         viewers: viewers as PullRequestListResult["viewers"],
@@ -1505,7 +1555,8 @@ export const make = Effect.gen(function* () {
         nextCursors: {},
       };
       const errors = viewerResults.flatMap((result) =>
-        result.error === null || !selected.some(({ host }) => host === result.host)
+        result.error === null ||
+        !selected.some((project) => projectViewerScope(project) === result.scope)
           ? []
           : [result.error],
       );
@@ -1529,7 +1580,7 @@ export const make = Effect.gen(function* () {
       cursor: ListCursor | undefined,
     ): Effect.Effect<RepositoryBatch> => {
       {
-        const viewer = viewers[project.host]!;
+        const viewer = viewerFor(project)!;
         const key = project.cursorKey;
         return project.api
           .listChangeRequests({
@@ -1642,7 +1693,7 @@ export const make = Effect.gen(function* () {
       const separately = () =>
         Effect.forEach(chunk, readRepository, { concurrency: REPOSITORY_CONCURRENCY });
       if (readAcross === undefined) return separately();
-      const viewer = viewers[first.host]!;
+      const viewer = viewerFor(first)!;
       const cursor = cursorOf(first);
       return readAcross({
         cwd: first.project.workspaceRoot,
@@ -1728,7 +1779,7 @@ export const make = Effect.gen(function* () {
         separate.push(project);
         continue;
       }
-      const key = `${project.host}\n${cursorOf(project)?.updatedBefore ?? ""}`;
+      const key = `${projectViewerScope(project)}\n${cursorOf(project)?.updatedBefore ?? ""}`;
       const group = together.get(key);
       if (group === undefined) together.set(key, [project]);
       else group.push(project);
@@ -3953,7 +4004,7 @@ export const make = Effect.gen(function* () {
       yield* forgetProviderReads();
       listingsEpoch = ++epochCounter;
       everyFileRevisionEpoch = ++epochCounter;
-      viewersByHost.clear();
+      viewersByScope.clear();
       yield* Cache.invalidateAll(viewerFlights);
     }
     if (options?.notifyReaders) {

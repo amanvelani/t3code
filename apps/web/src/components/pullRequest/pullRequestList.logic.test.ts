@@ -193,6 +193,13 @@ describe("visible pull request line-count targets", () => {
 });
 
 describe("pull request involvement filtering", () => {
+  it("prefers each organization's viewer over the shared host account", () => {
+    const rows = [entry({ number: 1, viewer: "octocat" }), entry({ number: 2, viewer: "other" })];
+    expect(
+      filterPullRequestsByInvolvement(rows, VIEWERS, "authored").map((row) => row.number),
+    ).toEqual([1]);
+  });
+
   it("does not treat a matching login on another host as the viewer", () => {
     const mixed = [
       entry({ number: 1, author: { login: "Bilal", name: null, avatarUrl: null } }),

@@ -1,3 +1,5 @@
+import * as FileSystem from "effect/FileSystem";
+import * as AzureDevOpsTenant from "./azureDevOpsTenant.ts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -49,9 +51,11 @@ export class AzureDevOpsCliUnavailableError extends Schema.TaggedError<AzureDevO
 
 export class AzureDevOpsCliAuthenticationError extends Schema.TaggedError<AzureDevOpsCliAuthenticationError>()(
   "AzureDevOpsCliAuthenticationError",
-  azureDevOpsCommandErrorFields,
+  { ...azureDevOpsCommandErrorFields, tenant: Schema.optional(Schema.String) },
 ) {
   get detail(): string {
+    if (this.tenant)
+      return `Sign in on the repository host with az login --tenant ${this.tenant} --allow-no-subscriptions and retry.`;
     return "Azure DevOps CLI is not authenticated. Run `az devops login` and retry.";
   }
 
@@ -218,6 +222,7 @@ export interface AzureDevOpsRepositoryCloneUrls {
 export class AzureDevOpsCli extends Context.Service<
   AzureDevOpsCli,
   {
+    readonly organizationViewer: (cwd: string) => Effect.Effect<string | null, AzureDevOpsCliError>;
     readonly execute: (input: {
       readonly cwd: string;
       readonly args: ReadonlyArray<string>;
@@ -534,40 +539,102 @@ export const make = Effect.gen(function* () {
   const { process } = yield* SourceControlHost.SourceControlHost;
   const invocation = yield* azureCliInvocation();
 
+  const auth = yield* AzureDevOpsTenant.make(invocation);
+  const fs = yield* FileSystem.FileSystem;
+  const resolveRemote = Effect.fn("AzureDevOpsCli.resolveRemote")(function* (input: {
+    cwd: string;
+    remoteUrl?: string;
+    timeoutMs?: number;
+  }) {
+    const remoteUrl =
+      input.remoteUrl ??
+      (yield* process
+        .run({
+          operation: "AzureDevOpsCli.resolveScope",
+          command: "git",
+          args: ["remote", "-v"],
+          cwd: input.cwd,
+          env: {
+            GIT_DIR: undefined,
+            GIT_WORK_TREE: undefined,
+            GIT_COMMON_DIR: undefined,
+            GIT_INDEX_FILE: undefined,
+            GIT_OBJECT_DIRECTORY: undefined,
+            GIT_ALTERNATE_OBJECT_DIRECTORIES: undefined,
+          },
+          timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+          maxOutputBytes: 64 * 1024,
+          allowNonZeroExit: true,
+        })
+        .pipe(
+          Effect.map((remotes) =>
+            remotes.exitCode === 0 && !remotes.stdoutTruncated && !remotes.stdoutInvalidUtf8
+              ? primaryRemoteUrl(remotes.stdout)
+              : null,
+          ),
+          Effect.orElseSucceed(() => null),
+        ));
+    return remoteUrl;
+  });
+
+  const credentials = Effect.fn("AzureDevOpsCli.credentials")(function* (
+    cwd: string,
+    organization: string | undefined,
+  ) {
+    const result = yield* auth.resolve(organization);
+    if (!result || result.token) return result;
+    // With no Azure account the extension can still use an organization PAT from az devops login.
+    const signedIn = yield* process
+      .run({
+        operation: "AzureDevOpsCli.checkAccount",
+        command: invocation.command,
+        cwd,
+        args: [...invocation.args, "account", "show", "--query", "tenantId", "-o", "tsv"],
+        ...(invocation.env ? { env: invocation.env } : {}),
+        allowNonZeroExit: true,
+        timeoutMs: DEFAULT_TIMEOUT_MS,
+      })
+      .pipe(
+        Effect.map((output) => output.exitCode === 0),
+        Effect.orElseSucceed(() => true),
+      );
+    if (!signedIn) return null;
+    return yield* new AzureDevOpsCliAuthenticationError({
+      operation: "execute",
+      command: "az",
+      cwd,
+      argumentCount: 0,
+      tenant: result.tenant,
+      cause: undefined,
+    });
+  });
+
   const execute: AzureDevOpsCli["Service"]["execute"] = Effect.fn("AzureDevOpsCli.execute")(
     function* (input) {
       let args = input.args;
       if (detectsScope(args)) {
         // Windows az running in WSL cannot inspect the server's Linux checkout.
-        const remoteUrl =
-          input.remoteUrl ??
-          (yield* process
-            .run({
-              operation: "AzureDevOpsCli.resolveScope",
-              command: "git",
-              args: ["remote", "-v"],
-              cwd: input.cwd,
-              env: {
-                GIT_DIR: undefined,
-                GIT_WORK_TREE: undefined,
-                GIT_COMMON_DIR: undefined,
-                GIT_INDEX_FILE: undefined,
-                GIT_OBJECT_DIRECTORY: undefined,
-                GIT_ALTERNATE_OBJECT_DIRECTORIES: undefined,
-              },
-              timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-              maxOutputBytes: 64 * 1024,
-              allowNonZeroExit: true,
-            })
-            .pipe(
-              Effect.map((remotes) =>
-                remotes.exitCode === 0 && !remotes.stdoutTruncated && !remotes.stdoutInvalidUtf8
-                  ? primaryRemoteUrl(remotes.stdout)
-                  : null,
-              ),
-              Effect.orElseSucceed(() => null),
-            ));
+        const remoteUrl = yield* resolveRemote(input);
         if (remoteUrl !== null) args = scopeAzureCliArgs(args, remoteUrl);
+      }
+      const index = args.indexOf("--organization");
+      const credential = index === -1 ? null : yield* credentials(input.cwd, args[index + 1]);
+      let env: NodeJS.ProcessEnv | undefined = invocation.env;
+      if (credential?.token) {
+        // The extension tries every cached az login before AZURE_DEVOPS_EXT_PAT.
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-az-" }).pipe(
+          Effect.mapError(
+            (cause) =>
+              new AzureDevOpsCommandFailedError({
+                operation: "execute",
+                command: "az",
+                cwd: input.cwd,
+                argumentCount: args.length,
+                cause,
+              }),
+          ),
+        );
+        env = auth.cliEnvironment(directory, credential.token);
       }
       return yield* process
         .run({
@@ -575,7 +642,7 @@ export const make = Effect.gen(function* () {
           command: invocation.command,
           args: [...invocation.args, ...args],
           cwd: input.cwd,
-          ...(invocation.env === undefined ? {} : { env: invocation.env }),
+          ...(env === undefined ? {} : { env }),
           ...(input.stdin === undefined ? {} : { stdin: input.stdin }),
           classifyFailure: classifyAzFailure,
           notFoundDetail: "Pull request not found.",
@@ -596,6 +663,7 @@ export const make = Effect.gen(function* () {
           ),
         );
     },
+    Effect.scoped,
   );
 
   const executeJson = (input: Parameters<AzureDevOpsCli["Service"]["execute"]>[0]) =>
@@ -637,6 +705,32 @@ export const make = Effect.gen(function* () {
   });
 
   return AzureDevOpsCli.of({
+    organizationViewer: Effect.fn("AzureDevOpsCli.organizationViewer")(function* (cwd) {
+      const remote = yield* resolveRemote({ cwd });
+      const credential = yield* credentials(
+        cwd,
+        remote ? scopeFromRemoteUrl(remote)?.organization : undefined,
+      );
+      if (!credential?.token) return null;
+      const viewer = yield* auth.viewer(credential.organization, credential.token);
+      if (viewer) return viewer;
+      if (viewer === undefined)
+        return yield* new AzureDevOpsCommandFailedError({
+          operation: "execute",
+          command: "az",
+          cwd,
+          argumentCount: 0,
+          cause: undefined,
+        });
+      return yield* new AzureDevOpsCliAuthenticationError({
+        operation: "execute",
+        command: "az",
+        cwd,
+        argumentCount: 0,
+        tenant: credential.tenant,
+        cause: undefined,
+      });
+    }),
     execute,
     listPullRequests: Effect.fn("AzureDevOpsCli.listPullRequests")(function (input) {
       const branch = SourceControlProvider.sourceBranch(input);
