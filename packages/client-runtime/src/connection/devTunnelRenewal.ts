@@ -9,6 +9,9 @@ import * as CredentialStore from "./credentialStore.ts";
 import { ConnectionTransientError, type PreparedConnection } from "./model.ts";
 import { credentialConnectionId } from "./routes.ts";
 
+// Refresh a daily credential during a workday so it can cover the night offline.
+const renewalLeadMs = 18 * 60 * 60 * 1000;
+
 export const renewDevTunnelAccess = Effect.fn("connection.renewDevTunnelAccess")(function* <
   E,
 >(input: {
@@ -27,7 +30,7 @@ export const renewDevTunnelAccess = Effect.fn("connection.renewDevTunnelAccess")
   const expiry = devTunnelTokenExpiresAt(prepared.tunnelToken);
   if (expiry === null) return yield* Effect.never;
   const now = yield* Clock.currentTimeMillis;
-  yield* Effect.sleep(Math.max(0, expiry - now - 60 * 60 * 1000));
+  yield* Effect.sleep(Math.max(0, expiry - now - renewalLeadMs));
   const credentials = yield* CredentialStore.ConnectionCredentialStore;
   const connectionId = credentialConnectionId(prepared.target.connectionId);
   const expectedBearer = prepared.httpAuthorization.token;
@@ -38,13 +41,13 @@ export const renewDevTunnelAccess = Effect.fn("connection.renewDevTunnelAccess")
     value.value._tag === "BearerConnectionCredential" &&
     value.value.token === expectedBearer &&
     value.value.tunnelToken === prepared.tunnelToken;
-  const renewed = yield* Effect.gen(function* () {
-    if (!stillCurrent(yield* credentials.get(connectionId))) return false;
-    const token = yield* input.issueToken();
+  const attempt = Effect.gen(function* () {
+    if (!stillCurrent(yield* credentials.get(connectionId))) return yield* Effect.never;
+    const token = yield* input.issueToken().pipe(Effect.timeout("45 seconds"));
     const latest = yield* credentials.get(connectionId);
-    if (!stillCurrent(latest)) return false;
+    if (!stillCurrent(latest)) return yield* Effect.never;
     const now = yield* Clock.currentTimeMillis;
-    if (!token.token || token.expiresAtEpochMs <= now + 60 * 60 * 1000) return false;
+    if (!token.token || token.expiresAtEpochMs <= now + renewalLeadMs) return false;
     yield* credentials.put(
       connectionId,
       new BearerConnectionCredential({
@@ -54,7 +57,14 @@ export const renewDevTunnelAccess = Effect.fn("connection.renewDevTunnelAccess")
     );
     return true;
   }).pipe(Effect.orElseSucceed(() => false));
-  if (!renewed) return yield* Effect.never;
+  // Keep the authenticated socket alive while retrying within the current token's lifetime.
+  let delayMs = 60_000;
+  while (!(yield* attempt)) {
+    const remainingMs = expiry - (yield* Clock.currentTimeMillis);
+    if (remainingMs <= 0) return yield* Effect.never;
+    yield* Effect.sleep(Math.min(delayMs, remainingMs));
+    delayMs = Math.min(delayMs * 2, 10 * 60_000);
+  }
   // A new lease updates every HTTP and media consumer along with the socket.
   return yield* new ConnectionTransientError({
     reason: "transport",

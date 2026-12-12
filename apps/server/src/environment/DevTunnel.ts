@@ -171,11 +171,12 @@ export const make = Effect.gen(function* () {
   });
   yield* Effect.addFinalizer(() => stop);
 
-  const setEnabled = (enabled: boolean) =>
+  const setEnabled = (enabled: boolean, recoveryFor?: DevTunnelState) =>
     lock.withPermits(1)(
       Effect.gen(function* () {
         if (loadError) return yield* loadError;
         const current = yield* SubscriptionRef.get(state);
+        if (recoveryFor && current !== recoveryFor) return current;
         if (!enabled) {
           yield* persist({ ...persisted, enabled: false });
           yield* stop;
@@ -197,7 +198,7 @@ export const make = Effect.gen(function* () {
             ),
           });
         }
-        if (current.status === "running") return current;
+        if (current.status === "running" && !recoveryFor) return current;
         yield* stop;
         yield* SubscriptionRef.set(state, {
           enabled: true,
@@ -298,10 +299,13 @@ export const make = Effect.gen(function* () {
                   Stream.runForEach((line) =>
                     Effect.gen(function* () {
                       if (active !== childScope) return;
-                      if (line.trim() === `Hosting port: ${port}`) hostingPort = true;
+                      const output = line.trim();
+                      if (output.startsWith("Hosting port:")) {
+                        hostingPort = output === `Hosting port: ${port}`;
+                      }
                       if (
-                        line.startsWith(`Hosting port ${port} at `) ||
-                        (hostingPort && line.startsWith("Connect via browser: "))
+                        output.startsWith(`Hosting port ${port} at `) ||
+                        (hostingPort && output.startsWith("Connect via browser: "))
                       ) {
                         const candidates = line.match(/https:\/\/[^\s,]+/g) ?? [];
                         url = candidates.find((candidate) => {
@@ -313,7 +317,7 @@ export const make = Effect.gen(function* () {
                           );
                         });
                       }
-                      if (url && line.startsWith("Ready to accept connections for tunnel:")) {
+                      if (url && output.startsWith("Ready to accept connections for tunnel:")) {
                         yield* fs.writeFileString(urlPath, url);
                         yield* SubscriptionRef.set(state, {
                           enabled: true,
@@ -386,6 +390,32 @@ export const make = Effect.gen(function* () {
           ),
         )
       : clearUrl,
+  );
+  // A relay socket can survive hibernation locally even though its remote end is gone.
+  let retryMs = 10_000;
+  yield* ServerActivation.forkParked(
+    SubscriptionRef.changes(state).pipe(
+      Stream.runForEach((observed) =>
+        Effect.gen(function* () {
+          if (!observed.enabled || (yield* SubscriptionRef.get(state)) !== observed) return;
+          if (observed.status === "running") {
+            retryMs = 10_000;
+            let lastTick = yield* Clock.currentTimeMillis;
+            while (true) {
+              yield* Effect.sleep("15 seconds");
+              if ((yield* SubscriptionRef.get(state)) !== observed) return;
+              const now = yield* Clock.currentTimeMillis;
+              if (now - lastTick > 60_000) break;
+              lastTick = now;
+            }
+          } else if (observed.status === "failed") {
+            yield* Effect.sleep(retryMs);
+            retryMs = Math.min(retryMs * 2, 300_000);
+          } else return;
+          yield* setEnabled(true, observed).pipe(Effect.ignore);
+        }),
+      ),
+    ),
   );
   const issueConnectToken = Effect.fn("DevTunnel.issueConnectToken")(function* () {
     return yield* lock.withPermits(1)(

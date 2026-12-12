@@ -45,7 +45,9 @@ then sign in with `devtunnel user login -d`. See Microsoft's
 
 Enable **Dev Tunnels** under **Settings → Connections** on the host, or start a
 command-line server with `t3 serve --dev-tunnel`. T3 Code remembers the tunnel and
-reuses it when the server restarts. Turn the setting off to stop access through it.
+reuses it when the server restarts. If the host wakes from a long sleep or the tunnel
+process exits, T3 Code restarts the tunnel and retries while the network recovers.
+Turn the setting off to stop access and automatic retries.
 
 Use **Create pairing link** on the host, or run `t3 pair --dev-tunnel`, and paste the
 fresh link into **Add environment** in the desktop or mobile app. Each machine has
@@ -58,7 +60,8 @@ T3 Code and the host machine must stay running while you work.
 
 The link's native tunnel credential expires after about a day. Create a fresh link
 if it expires before the first connection. Connected apps renew tunnel access
-automatically. After a long time offline, choose **Renew tunnel access** in the
+automatically, well before expiry. If the host has just woken up, give it a moment
+to reconnect. If the credential expired while offline, choose **Renew tunnel access** in the
 machine's connection settings and complete the browser sign-in to reconnect.
 The hosted app at app.t3.codes does not support private tunnel sign-in; use a native
 app or open the tunnel address directly in a browser.

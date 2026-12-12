@@ -1,6 +1,8 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
+import * as Clock from "effect/Clock";
+import * as TestClock from "effect/testing/TestClock";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -79,7 +81,9 @@ const setup = (
         pid: ChildProcessSpawner.ProcessId(123),
         exitCode: options.hostFails
           ? Effect.succeed(ChildProcessSpawner.ExitCode(1))
-          : Deferred.await(exited),
+          : calls.filter((args) => args[0] === "host").length === 1
+            ? Deferred.await(exited)
+            : Effect.never,
         isRunning: Effect.succeed(true),
         kill: () =>
           Effect.sync(() => {
@@ -96,7 +100,8 @@ const setup = (
             : (options.currentCliOutput
                 ? Stream.make(
                     "Connection to host tunnel relay restored.\nHosting port: 3773\nConnect via browser: https://example-3773.usw2.dev",
-                    "tunnels.ms\nInspect network activity: https://example-3773-inspect.usw2.devtunnels.ms\n\nReady to accept connections for tunnel: example\n",
+                    "tunnels.ms\nInspect network activity: https://example-3773-inspect.usw2.devtunnels.ms\n\n",
+                    "Hosting port: 8080\nConnect via browser: https://example-8080.usw2.devtunnels.ms\n\nReady to accept connections for tunnel: example\n",
                   )
                 : Stream.make(
                     "Hosting port 3773 at https://example.usw2.devtunnels.ms:3773/, https://example-3773.usw2.dev",
@@ -226,15 +231,17 @@ describe("Dev Tunnels", () => {
       }),
     ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
-  it.effect("reads the browser URL from current CLI output without selecting the inspector", () =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const h = yield* setup({ currentCliOutput: true });
-        expect((yield* h.service.setEnabled(true)).url).toBe(
-          "https://example-3773.usw2.devtunnels.ms",
-        );
-      }),
-    ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  it.effect(
+    "reads the browser URL from current CLI output without selecting the inspector or another port",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const h = yield* setup({ currentCliOutput: true });
+          expect((yield* h.service.setEnabled(true)).url).toBe(
+            "https://example-3773.usw2.devtunnels.ms",
+          );
+        }),
+      ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
   it.effect("hosts privately, parses split output, and stops only its own child", () =>
     Effect.scoped(
@@ -356,6 +363,66 @@ describe("Dev Tunnels", () => {
           url: null,
         });
         expect(yield* h.fs.exists(h.path.join(h.config.stateDir, "dev-tunnel-url"))).toBe(false);
+      }),
+    ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+
+  it.effect("restarts an exited host with the original tunnel once connectivity returns", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const options = { loggedIn: true };
+        const h = yield* setup(options);
+        const original = yield* h.service.setEnabled(true);
+        options.loggedIn = false;
+        yield* Deferred.succeed(h.exited, ChildProcessSpawner.ExitCode(1));
+        yield* h.service.changes.pipe(
+          Stream.filter((s) => s.status === "failed"),
+          Stream.runHead,
+        );
+        yield* TestClock.adjust("30 seconds");
+        yield* h.service.changes.pipe(
+          Stream.filter((s) => s.status === "failed" && s.error?.includes("login") === true),
+          Stream.runHead,
+        );
+        options.loggedIn = true;
+        yield* TestClock.adjust("1 minute");
+        expect(
+          yield* h.service.changes.pipe(
+            Stream.filter((s) => s.status === "running"),
+            Stream.runHead,
+          ),
+        ).toMatchObject({ value: original });
+        expect(h.calls.filter((args) => args[0] === "host")).toHaveLength(2);
+        expect(h.calls.filter((args) => args[0] === "create")).toHaveLength(1);
+      }),
+    ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+
+  it.effect("recycles a stale host after hibernation and respects disabling during recovery", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const clock = yield* TestClock.testClockWith(Effect.succeed);
+        let jump = 0;
+        const wall = () => clock.currentTimeMillisUnsafe() + jump;
+        const options = { loggedIn: true };
+        const h = yield* setup(options).pipe(
+          Effect.provideService(Clock.Clock, {
+            ...clock,
+            currentTimeMillisUnsafe: wall,
+            currentTimeMillis: Effect.sync(wall),
+          }),
+        );
+        yield* h.service.setEnabled(true);
+        yield* TestClock.adjust("1 minute");
+        expect(h.stops()).toBe(0);
+        jump += 8 * 60 * 60 * 1000;
+        options.loggedIn = false;
+        yield* TestClock.adjust("30 seconds");
+        expect(h.stops()).toBe(1);
+        yield* h.service.setEnabled(false);
+        options.loggedIn = true;
+        yield* TestClock.adjust("10 minutes");
+        expect(h.calls.filter((args) => args[0] === "host")).toHaveLength(1);
       }),
     ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
