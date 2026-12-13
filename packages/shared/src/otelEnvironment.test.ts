@@ -1,8 +1,12 @@
+import { vi } from "vite-plus/test";
 import { assert, describe, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 
 import * as OtelEnvironment from "./otelEnvironment.ts";
+
+// Exercise upstream endpoint precedence without changing the fork’s runtime policy.
+vi.mock("./telemetryPolicy.ts", () => ({ NETWORK_TELEMETRY_ENABLED: true }));
 
 const load = (env: Record<string, string>) =>
   OtelEnvironment.load.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));

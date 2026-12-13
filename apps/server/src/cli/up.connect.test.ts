@@ -13,7 +13,7 @@ import { vi } from "vite-plus/test";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as BootService from "../cloud/bootService.ts";
-import { upCommand } from "./up.ts";
+import { connectCommand } from "./up.ts";
 
 // T3 Connect's flows run only in builds with its public config, and they call
 // the relay; this file swaps in the link and unlink steps.
@@ -58,11 +58,11 @@ vi.mock("./connect.ts", async (importOriginal) => {
 });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))(
-  "t3 up with T3 Connect",
+  "t3 connect",
   (it) => {
     it.effect.each([
       { label: "no link", prior: null, events: ["link", "restart", "unlink", "restart"] },
-    ])("a failed restart after --connect undoes it, then restarts: $label before", (input) =>
+    ])("a failed restart after linking undoes it, then restarts: $label before", (input) =>
       Effect.gen(function* () {
         events.length = 0;
         link.desired = input.prior !== null;
@@ -94,10 +94,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
           ),
         );
 
-        const exit = yield* Command.runWith(upCommand, { version: packageJson.version })([
+        const exit = yield* Command.runWith(connectCommand, { version: packageJson.version })([
           "--base-dir",
           baseDir,
-          "--connect",
         ]).pipe(
           Effect.provideService(HostProcess.Environment, {}),
           Effect.provide(

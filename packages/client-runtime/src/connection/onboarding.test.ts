@@ -935,6 +935,7 @@ describe("pairing directly over T3 Connect", () => {
         Layer.mock(Persistence.ConnectionTargetStore)({
           list: Effect.succeed([]),
           listDisabled: Effect.succeed([]),
+          listPinned: Effect.succeed([]),
         }),
         Layer.mock(Persistence.ConnectionRegistrationStore)({
           register: () => Effect.void,
