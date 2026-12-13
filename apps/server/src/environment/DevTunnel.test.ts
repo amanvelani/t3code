@@ -77,13 +77,15 @@ const setup = (
     const spawner = ChildProcessSpawner.make((command) => {
       if (command._tag !== "StandardCommand") return Effect.die("Unexpected pipeline");
       calls.push(command.args.map(String));
+      const exitCode = options.hostFails
+        ? Effect.succeed(ChildProcessSpawner.ExitCode(1))
+        : calls.filter((args) => args[0] === "host").length === 1
+          ? Deferred.await(exited)
+          : Effect.never;
       const handle = ChildProcessSpawner.makeHandle({
         pid: ChildProcessSpawner.ProcessId(123),
-        exitCode: options.hostFails
-          ? Effect.succeed(ChildProcessSpawner.ExitCode(1))
-          : calls.filter((args) => args[0] === "host").length === 1
-            ? Deferred.await(exited)
-            : Effect.never,
+        exitCode,
+        exitStatus: Effect.map(exitCode, (code) => ({ _tag: "Exited", code })),
         isRunning: Effect.succeed(true),
         kill: () =>
           Effect.sync(() => {

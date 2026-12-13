@@ -37,7 +37,6 @@ export const updateBearerConnection = createRuntimeCommand(connectionAtomRuntime
   },
   execute: (input: {
     readonly environmentId: EnvironmentId;
-    readonly label: string;
     readonly httpBaseUrl: string;
     readonly tunnelToken?: string;
   }) =>
@@ -51,5 +50,18 @@ export const reachesEnvironment = createRuntimeCommand(connectionAtomRuntime, {
   execute: (input: { readonly host: string; readonly environmentId: EnvironmentId }) =>
     ConnectionOnboarding.ConnectionOnboarding.pipe(
       Effect.flatMap((onboarding) => onboarding.reaches(input)),
+    ),
+});
+
+export const pairRouteDirectly = createRuntimeCommand(connectionAtomRuntime, {
+  label: "mobile:connection:pair-route-directly",
+  scheduler: onboardingScheduler,
+  concurrency: {
+    mode: "singleFlight",
+    key: (input: ConnectionOnboarding.DirectPairingInput) => input.routeId,
+  },
+  execute: (input: ConnectionOnboarding.DirectPairingInput) =>
+    ConnectionOnboarding.ConnectionOnboarding.pipe(
+      Effect.flatMap((onboarding) => onboarding.pairDirectly(input)),
     ),
 });

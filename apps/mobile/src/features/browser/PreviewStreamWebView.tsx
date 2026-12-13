@@ -34,6 +34,7 @@ import { PdfPreview } from "../../components/PdfPreview";
 import { m } from "../../i18n/messages";
 import { downloadAndShareAttachment } from "../../lib/attachmentDownload";
 import { devTunnelHeaders } from "../../lib/devTunnelHeaders";
+import { removeDocumentPickerCacheFiles } from "../../lib/composerImages";
 import { beginForegroundHandoff } from "../../lib/foreground-handoff";
 import { usePreviewStreamAccess } from "../../state/preview";
 import { previewPromptText } from "./previewPromptText";
@@ -74,6 +75,7 @@ type NativeStreamBridge = {
 
 async function sendFilesToPage(chooser: PreviewStreamFileChooser, pick: boolean) {
   const body = new FormData();
+  const stagedUris: string[] = [];
   if (pick) {
     const { getDocumentAsync } = await import("expo-document-picker");
     const endHandoff = beginForegroundHandoff();
@@ -84,6 +86,7 @@ async function sendFilesToPage(chooser: PreviewStreamFileChooser, pick: boolean)
       endHandoff();
     }
     for (const asset of result.canceled ? [] : result.assets) {
+      stagedUris.push(asset.uri);
       body.append("file", {
         uri: asset.uri,
         name: asset.name,
@@ -91,14 +94,17 @@ async function sendFilesToPage(chooser: PreviewStreamFileChooser, pick: boolean)
       } as unknown as Blob);
     }
   }
-  const headers = devTunnelHeaders(chooser.uploadUrl);
-  const response = await fetch(chooser.uploadUrl, {
-    method: "POST",
-    body,
-    credentials: chooser.credentials ? "include" : "omit",
-    ...(headers ? { headers } : {}),
-  });
-  if (!response.ok) throw new Error((await response.text()) || m(msg("The upload was refused.")));
+  try {
+    const response = await fetch(chooser.uploadUrl, {
+      method: "POST",
+      headers: devTunnelHeaders(chooser.uploadUrl),
+      body,
+      credentials: chooser.credentials ? "include" : "omit",
+    });
+    if (!response.ok) throw new Error((await response.text()) || m(msg("The upload was refused.")));
+  } finally {
+    await removeDocumentPickerCacheFiles(stagedUris);
+  }
 }
 
 function offerDownload(download: PreviewStreamDownload) {
@@ -269,16 +275,23 @@ function PreviewStreamDocumentView({
   const [promptText, setPromptText] = useState("");
   const [password, setPassword] = useState("");
   const [fileChooser, setFileChooser] = useState<PreviewStreamFileChooser | null>(null);
+  const [uploadingChooser, setUploadingChooser] = useState<PreviewStreamFileChooser | null>(null);
+  const fileChooserBusy = fileChooser !== null && uploadingChooser === fileChooser;
   const answerFileChooser = (pick: boolean) => {
     const chooser = fileChooser;
-    if (!chooser) return;
-    setFileChooser(null);
-    void sendFilesToPage(chooser, pick).catch((cause: unknown) =>
-      Dialog.alert(
-        m(msg("Could not send the files to the page")),
-        cause instanceof Error ? (errorDisplayMessage(cause, m) ?? cause.message) : undefined,
-      ),
-    );
+    if (!chooser || fileChooserBusy) return;
+    setUploadingChooser(chooser);
+    // A rejected upload leaves the page's chooser open, so keep offering it until one succeeds.
+    void sendFilesToPage(chooser, pick)
+      .then(
+        () => setFileChooser((current) => (current === chooser ? null : current)),
+        (cause: unknown) =>
+          Dialog.alert(
+            m(msg("Could not send the files to the page")),
+            cause instanceof Error ? (errorDisplayMessage(cause, m) ?? cause.message) : undefined,
+          ),
+      )
+      .finally(() => setUploadingChooser((current) => (current === chooser ? null : current)));
   };
   const [selectMenu, setSelectMenu] = useState<PreviewStreamSelectMenu | null>(null);
   const command = (input: PreviewStreamInput) =>
@@ -473,10 +486,16 @@ function PreviewStreamDocumentView({
             {fileChooser.multiple ? gt`The page asks for files.` : gt`The page asks for a file.`}
           </AppText>
           <View className="flex-row justify-end gap-3">
-            <Button label={gt`Cancel`} tone="text" onPress={() => answerFileChooser(false)} />
+            <Button
+              label={gt`Cancel`}
+              tone="text"
+              disabled={fileChooserBusy}
+              onPress={() => answerFileChooser(false)}
+            />
             <Button
               label={fileChooser.multiple ? gt`Choose files` : gt`Choose file`}
               tone="secondary"
+              disabled={fileChooserBusy}
               onPress={() => answerFileChooser(true)}
             />
           </View>

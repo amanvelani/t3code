@@ -50,12 +50,13 @@ const issueToken = Effect.fn("DevTunnel.issueToken")(function* (tunnelId: string
       timeout: "30 seconds",
       maxOutputBytes: 64 * 1024,
     })
-    .pipe(Effect.mapError(() => new DevTunnelError({ reason: "start-failed" })));
+    .pipe(Effect.mapError((cause) => new DevTunnelError({ reason: "start-failed", cause })));
   if (result.code !== 0 || result.timedOut || result.stdoutTruncated) {
     return yield* new DevTunnelError({ reason: "start-failed" });
   }
   const now = yield* Clock.currentTimeMillis;
   const { token } = yield* decodeTokenOutput(result.stdout).pipe(
+    // oxlint-disable-next-line t3code/require-error-cause -- Schema errors include the raw connect token.
     Effect.mapError(() => new DevTunnelError({ reason: "start-failed" })),
   );
   return yield* Effect.try({
@@ -77,7 +78,7 @@ export const issuePersistedConnectToken = Effect.fn("DevTunnel.issuePersistedCon
     const path = yield* Path.Path;
     const saved = yield* fs.readFileString(path.join(config.stateDir, "dev-tunnel.json")).pipe(
       Effect.flatMap(decodeConfig),
-      Effect.mapError(() => new DevTunnelError({ reason: "not-running" })),
+      Effect.mapError((cause) => new DevTunnelError({ reason: "not-running", cause })),
     );
     if (
       !saved.enabled ||

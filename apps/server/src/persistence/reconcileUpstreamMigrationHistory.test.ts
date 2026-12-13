@@ -1,3 +1,13 @@
+import ScheduledTaskPendingOutcome from "./Migrations/128_ScheduledTaskPendingOutcome.ts";
+import ScheduledRunPromptIndex from "./Migrations/129_ScheduledRunPromptIndex.ts";
+import RunRestartContinuationIndex from "./Migrations/130_RunRestartContinuationIndex.ts";
+import PendingSettleScripts from "./Migrations/131_PendingSettleScripts.ts";
+import CleanMessageSearchIndex from "./Migrations/132_CleanMessageSearchIndex.ts";
+import WorkflowRunResultPreviews from "./Migrations/133_WorkflowRunResultPreviews.ts";
+import DropCommandReceiptSequenceIndex from "./Migrations/134_DropCommandReceiptSequenceIndex.ts";
+import StripStoredToolOutputImageBytes from "./Migrations/135_StripStoredToolOutputImageBytes.ts";
+import RefreshLinkLabelSearchText from "./Migrations/136_RefreshLinkLabelSearchText.ts";
+import ScheduledTaskGateScript from "./Migrations/137_ScheduledTaskGateScript.ts";
 import TurnStartReadIndexes from "./Migrations/102_TurnStartReadIndexes.ts";
 import DelegatedTaskReadIndexes from "./Migrations/103_DelegatedTaskReadIndexes.ts";
 import ThreadItemCounts from "./Migrations/104_ThreadItemCounts.ts";
@@ -151,6 +161,16 @@ const officialMigrations = [
   [123, "WorkflowRunTagIndex", WorkflowRunTagIndex],
   [124, "PullRequestThreadIndex", PullRequestThreadIndex],
   [125, "WorkflowRunReferenceLookup", WorkflowRunReferenceLookup],
+  [126, "ScheduledTaskPendingOutcome", ScheduledTaskPendingOutcome],
+  [127, "ScheduledRunPromptIndex", ScheduledRunPromptIndex],
+  [128, "RunRestartContinuationIndex", RunRestartContinuationIndex],
+  [129, "PendingSettleScripts", PendingSettleScripts],
+  [130, "CleanMessageSearchIndex", CleanMessageSearchIndex],
+  [131, "WorkflowRunResultPreviews", WorkflowRunResultPreviews],
+  [132, "DropCommandReceiptSequenceIndex", DropCommandReceiptSequenceIndex],
+  [133, "StripStoredToolOutputImageBytes", StripStoredToolOutputImageBytes],
+  [134, "RefreshLinkLabelSearchText", RefreshLinkLabelSearchText],
+  [135, "ScheduledTaskGateScript", ScheduledTaskGateScript],
 ] as const;
 
 const seedOfficial = Effect.fnUntraced(function* (through: number) {
@@ -219,30 +239,30 @@ const content = Effect.gen(function* () {
   };
 });
 
-it.effect.each([65, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 101, 118])(
-  "upgrades fork ledger at %s without losing existing content",
-  (through) =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      yield* runMigrations({ toMigrationInclusive: through });
-      yield* seedContent;
-      const before = yield* content;
-      const ledger = yield* history;
-      assert.deepStrictEqual(
-        yield* runMigrations(),
-        migrationManifest.filter(([id]) => id > through),
-      );
-      assert.deepStrictEqual(yield* content, before);
-      assert.deepStrictEqual((yield* history).slice(0, through), ledger);
-      assert.deepStrictEqual(yield* runMigrations(), []);
-      assert.deepStrictEqual(yield* sql`PRAGMA integrity_check`, [{ integrity_check: "ok" }]);
-      assert.deepStrictEqual(yield* sql`PRAGMA foreign_key_check`, []);
-    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+it.effect.each([
+  65, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 101, 118, 127,
+])("upgrades fork ledger at %s without losing existing content", (through) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* runMigrations({ toMigrationInclusive: through });
+    yield* seedContent;
+    const before = yield* content;
+    const ledger = yield* history;
+    assert.deepStrictEqual(
+      yield* runMigrations(),
+      migrationManifest.filter(([id]) => id > through),
+    );
+    assert.deepStrictEqual(yield* content, before);
+    assert.deepStrictEqual((yield* history).slice(0, through), ledger);
+    assert.deepStrictEqual(yield* runMigrations(), []);
+    assert.deepStrictEqual(yield* sql`PRAGMA integrity_check`, [{ integrity_check: "ok" }]);
+    assert.deepStrictEqual(yield* sql`PRAGMA foreign_key_check`, []);
+  }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
 );
 
 it.effect.each([
   57, 62, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87,
-  88, 90, 96, 99, 116, 125,
+  88, 90, 96, 99, 116, 125, 135,
 ])("upgrades official history through %s once and preserves content", (through) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;

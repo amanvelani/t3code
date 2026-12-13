@@ -22,6 +22,10 @@ it.effect("does not initialize or export worker telemetry when the fork policy d
           bindings: {},
           actions: {},
         }),
+        Effect.provideService(
+          Cloudflare.CloudflareEnvironment,
+          Effect.die("Unexpected credential lookup"),
+        ),
         Effect.provideService(Cloudflare.Providers, {
           kind: "ProviderCollection",
           get: () => undefined,

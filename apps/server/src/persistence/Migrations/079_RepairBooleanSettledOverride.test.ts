@@ -13,7 +13,7 @@ const decodeThreadPayload = Schema.decodeUnknownEffect(
   Schema.fromJsonString(OrchestrationV2AppThreadJson),
 );
 
-layer("079_RepairBooleanSettledOverride", (it) => {
+layer("077_RepairBooleanSettledOverride", (it) => {
   it.effect("canonicalizes boolean settled overrides so recovery can decode them", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;

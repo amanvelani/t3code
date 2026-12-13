@@ -23,6 +23,6 @@ This SVG replaces Icon Composer's manual pre-Tahoe export, which can produce a
 full-bleed image even when legacy metrics are selected. Edit the vector source and
 regenerate; do not edit the generated PNG or ICO files directly.
 
-## Android launcher and splash artwork
+## Android launcher artwork
 
 Run `vp run icons:export:android` to regenerate the D3 adaptive launcher and splash canvases from the production mark. Android supplies their masks. The monochrome launcher and notification images supply a solid silhouette that Android tints itself.

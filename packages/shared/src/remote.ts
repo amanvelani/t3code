@@ -1,4 +1,3 @@
-// @effect-diagnostics globalDate:off -- Dev Tunnel JWT expiry check for UX reads system clock.
 import * as Schema from "effect/Schema";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Option from "effect/Option";
@@ -247,6 +246,7 @@ export const devTunnelRequestHeaders = (
 
 export const isTunnelTokenExpired = (
   tunnelToken?: string | undefined,
+  // oxlint-disable-next-line effecttsgo/global-date -- The client checks tunnel expiry against the device clock.
   nowMs = Date.now(),
 ): boolean => {
   const expiry = devTunnelTokenExpiresAt(tunnelToken);
