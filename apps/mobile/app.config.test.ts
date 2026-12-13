@@ -6,7 +6,12 @@ import assetLinks from "../web/public/.well-known/assetlinks.json";
 
 // Keep config parsing independent of local env files and build credentials.
 vi.mock("../../scripts/lib/public-config.ts", () => ({
-  loadRepoEnv: () => ({ APP_VARIANT: process.env.APP_VARIANT }),
+  loadRepoEnv: () => ({
+    APP_VARIANT: process.env.APP_VARIANT,
+    EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_example",
+    EXPO_PUBLIC_CLERK_JWT_TEMPLATE: "test",
+    T3CODE_RELAY_URL: "https://relay.example.test",
+  }),
 }));
 
 afterEach(() => {
@@ -32,6 +37,8 @@ it.each([
   ["production", "com.t3tools.t3code"],
 ])("keeps the iOS and Android identifiers for APP_VARIANT=%j", async (value, identifier) => {
   const config = await loadConfig(value);
+  expect(config.name).toMatch(/^D3( Dev| Preview)?$/);
+  expect(config.extra?.clerk).toEqual({ publishableKey: null, jwtTemplate: null });
   expect(config.ios?.bundleIdentifier).toBe(identifier);
   expect(config.android?.package).toBe(identifier);
   // Copied thread links open this app only while app.t3.codes lists it.

@@ -264,7 +264,7 @@ export function AddEnvironmentDialog({
       isDevTunnelUrl(remotePairingInput.host) ||
       remotePairingInput.host.toLowerCase().includes(".devtunnels.ms");
     if (isHostedStaticApp() && isDevTunnelTarget) {
-      const unsupportedMessage = gt`Private Dev Tunnels are not supported in the hosted web app. Use the T3 Code desktop app or connect directly.`;
+      const unsupportedMessage = gt`Private Dev Tunnels are not supported in the hosted web app. Use the D3 desktop app or connect directly.`;
       onErrorChange(unsupportedMessage);
       toastManager.add(
         stackedThreadToast({

@@ -153,7 +153,7 @@ export function DesktopWebLinkCoordinator() {
     if (isHostedStaticApp() && isTunnel) {
       reportPairingFailure(
         new Error(
-          gt`Private Dev Tunnels are not supported in the hosted web app. Use the T3 Code desktop app or connect directly.`,
+          gt`Private Dev Tunnels are not supported in the hosted web app. Use the D3 desktop app or connect directly.`,
         ),
       );
       return;

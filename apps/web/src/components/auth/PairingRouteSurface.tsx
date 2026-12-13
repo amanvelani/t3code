@@ -189,7 +189,7 @@ export function HostedPairingRouteSurface() {
     if (isHostedStaticApp() && isTunnel) {
       setStatus("error");
       setMessage(
-        gt`Private Dev Tunnels are not supported in the hosted web app. Use the T3 Code desktop app or connect directly.`,
+        gt`Private Dev Tunnels are not supported in the hosted web app. Use the D3 desktop app or connect directly.`,
       );
       setCanRetry(false);
       return;

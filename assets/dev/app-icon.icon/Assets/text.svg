@@ -1,3 +1,10 @@
-<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M0 0H128V128H0Z" fill="black"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 100 100">
+  <title>D3 Tunnel</title>
+  <defs>
+    <linearGradient id="blue" x2=".45" y2="1">
+      <stop stop-color="#35eaff"/>
+      <stop offset="1" stop-color="#2273ff"/>
+    </linearGradient>
+  </defs>
+  <path d="M20 16H47A34 34 0 0 1 47 84H20Z M33 29H47A21 21 0 0 1 47 71H33Z M46 42H48A8 8 0 0 1 48 58H46Z" fill="none" stroke="url(#blue)" stroke-width="7"/>
 </svg>

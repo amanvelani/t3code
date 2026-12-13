@@ -36,7 +36,7 @@ jobs:
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-          echo "release_name=T3 Code v$version (Windows)" >> "$GITHUB_OUTPUT"
+          echo "release_name=D3 v$version (Windows)" >> "$GITHUB_OUTPUT"
 
   build_wsl_runtime:
     name: Build WSL runtime (linux-x64)

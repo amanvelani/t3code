@@ -114,7 +114,7 @@ export function DevTunnelSettings({
           state?.url ??
           (state?.status === "starting"
             ? gt`Connecting…`
-            : gt`Private access from T3 Code apps and browsers. Install devtunnel and sign in on this server first.`)
+            : gt`Private access from D3 apps and browsers. Install devtunnel and sign in on this server first.`)
         }
         status={
           error || state?.error || query.error ? (
@@ -164,10 +164,10 @@ export function DevTunnelSettings({
             </DialogTitle>
             <DialogDescription>
               <T>
-                Paste this link into Add environment in the T3 Code app. Native tunnel access
-                expires after about a day; use Renew tunnel access if needed. For browser access,
-                sign in to the tunnel with the owning Microsoft or GitHub account first. Revoke the
-                pairing link in Authorized clients when you no longer need it.
+                Paste this link into Add environment in the D3 app. Native tunnel access expires
+                after about a day; use Renew tunnel access if needed. For browser access, sign in to
+                the tunnel with the owning Microsoft or GitHub account first. Revoke the pairing
+                link in Authorized clients when you no longer need it.
               </T>
             </DialogDescription>
           </DialogHeader>
