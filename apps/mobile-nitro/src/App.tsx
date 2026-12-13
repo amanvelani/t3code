@@ -11,6 +11,8 @@ import {
 
 import pullRequestIcon from "./assets/pull-request.png";
 import { ConnectDeviceApprovalCoordinator } from "./features/connection/ConnectDeviceApprovalCoordinator.tsx";
+import { cloudEnabled } from "./cloud/config.ts";
+import { WelcomeCoordinator } from "./features/connection/WelcomeCoordinator.tsx";
 import { HomeScreen } from "./features/home/HomeScreen.tsx";
 import { IssuesScreen } from "./features/issues/IssuesScreen.tsx";
 import { HardwareKeyboardCommandProvider } from "./features/keyboard/HardwareKeyboardCommandProvider.tsx";
@@ -180,6 +182,7 @@ export function App() {
           <RootStack.Screen name="Tabs" component={TabsScreen} options={{ headerShown: false }} />
         </RootStack.Navigator>
       </NavigationContainer>
+      {cloudEnabled ? <WelcomeCoordinator /> : null}
       <GlobalVoiceInputControl />
       <HardwareKeyboardCommandProvider />
     </RegistryContext.Provider>

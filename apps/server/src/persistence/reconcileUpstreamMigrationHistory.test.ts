@@ -1,3 +1,4 @@
+import DropUnusedNodeAndTurnItemIndexes from "./Migrations/138_DropUnusedNodeAndTurnItemIndexes.ts";
 import ScheduledTaskPendingOutcome from "./Migrations/128_ScheduledTaskPendingOutcome.ts";
 import ScheduledRunPromptIndex from "./Migrations/129_ScheduledRunPromptIndex.ts";
 import RunRestartContinuationIndex from "./Migrations/130_RunRestartContinuationIndex.ts";
@@ -171,6 +172,7 @@ const officialMigrations = [
   [133, "StripStoredToolOutputImageBytes", StripStoredToolOutputImageBytes],
   [134, "RefreshLinkLabelSearchText", RefreshLinkLabelSearchText],
   [135, "ScheduledTaskGateScript", ScheduledTaskGateScript],
+  [136, "DropUnusedNodeAndTurnItemIndexes", DropUnusedNodeAndTurnItemIndexes],
 ] as const;
 
 const seedOfficial = Effect.fnUntraced(function* (through: number) {
@@ -262,7 +264,7 @@ it.effect.each([
 
 it.effect.each([
   57, 62, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87,
-  88, 90, 96, 99, 116, 125, 135,
+  88, 90, 96, 99, 116, 125, 135, 136,
 ])("upgrades official history through %s once and preserves content", (through) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
