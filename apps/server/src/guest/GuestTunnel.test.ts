@@ -7,7 +7,31 @@ import * as Context from "effect/Context";
 import * as Layer from "effect/Layer";
 import { HttpClient, HttpRouter, HttpServerResponse } from "effect/http";
 import { layerTest } from "./GuestShareService.testkit.ts";
-import { guestRoutes, serveGuestRoutes, makeApproval } from "./GuestTunnel.ts";
+import {
+  guestTunnelReadiness,
+  guestRoutes,
+  serveGuestRoutes,
+  makeApproval,
+} from "./GuestTunnel.ts";
+
+it("waits for the named guest tunnel even when its browser URL uses a random alias", () => {
+  const parse = guestTunnelReadiness("t3guestexample", 54321);
+  const origin = "https://kbr69n8n-54321.usw2.devtunnels.ms";
+  const ready = "Ready to accept connections for tunnel: t3guestexample.usw2";
+  assert.isUndefined(parse("Hosting port: 54321"));
+  parse(`Connect via browser: ${origin}.example.com`);
+  parse("Connect via browser: https://kbr69n8n-54322.usw2.devtunnels.ms");
+  assert.isUndefined(parse(ready));
+  assert.isUndefined(parse(`Connect via browser: ${origin}`));
+  parse("Inspect network activity: https://kbr69n8n-54321-inspect.usw2.devtunnels.ms");
+  assert.isUndefined(parse("Ready to accept connections for tunnel: other.usw2"));
+  assert.isUndefined(parse("Ready to accept connections for tunnel: t3guestexample.euw1"));
+  assert.equal(parse(ready), origin);
+
+  const legacy = guestTunnelReadiness("example", 54321);
+  legacy(`Hosting port 54321 at https://example.usw2.devtunnels.ms:54321/, ${origin}/`);
+  assert.equal(legacy("Ready to accept connections for tunnel: example"), origin);
+});
 
 it.effect("requires the host code and spends the invitation and browser ticket once", () =>
   Effect.gen(function* () {

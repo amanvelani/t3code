@@ -49,6 +49,39 @@ const decodeUser = Schema.decodeEffect(
 const decodeDefault = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Struct({ tunnel: Schema.Struct({ tunnelId: Schema.String }) })),
 );
+
+// The CLI can assign a random DNS alias. Only the readiness line identifies the named tunnel.
+export function guestTunnelReadiness(id: string, port: number) {
+  let browser: URL | undefined;
+  return (line: string) => {
+    const output = line.trim();
+    if (
+      output.startsWith("Connect via browser:") ||
+      output.startsWith(`Hosting port ${port} at `)
+    ) {
+      // Older CLIs print the explicit-port URL before the browser URL on the same line.
+      for (const candidate of output.match(/https:\/\/[^\s,]+/gi) ?? []) {
+        const url = URL.parse(candidate);
+        if (
+          url &&
+          !url.port &&
+          !url.username &&
+          !url.password &&
+          /^[a-z0-9-]+-\d+\.[a-z0-9-]+\.devtunnels\.ms$/.test(url.hostname) &&
+          url.hostname.split(".")[0]?.endsWith(`-${port}`)
+        ) {
+          browser = url;
+          break;
+        }
+      }
+    }
+    if (!browser) return undefined;
+    const ready = "Ready to accept connections for tunnel: " + id;
+    const cluster = browser.hostname.split(".")[1];
+    return output === ready || output === `${ready}.${cluster}` ? browser.origin : undefined;
+  };
+}
+
 export const tunnelOrigin = Effect.fn("GuestTunnel.tunnel")(function* (port: number) {
   const binary = yield* Config.String("T3CODE_DEVTUNNEL_PATH").pipe(
     Config.withDefault("devtunnel"),
@@ -99,16 +132,14 @@ export const tunnelOrigin = Effect.fn("GuestTunnel.tunnel")(function* (port: num
     }),
   );
   const ready = yield* Deferred.make<string>();
-  let reported: string | undefined;
+  const readOrigin = guestTunnelReadiness(id, port);
   yield* child.stdout.pipe(
     Stream.decodeText(),
     Stream.splitLines,
     Stream.runForEach((line) =>
       Effect.gen(function* () {
-        const url = URL.parse(line.match(/https:\/\/[\w.-]+\.devtunnels\.ms/i)?.[0] ?? "");
-        if (url && url.hostname.startsWith(id + "-" + port + ".")) reported = url.origin;
-        if (reported && line.includes("Ready to accept connections for tunnel:"))
-          yield* Deferred.succeed(ready, reported);
+        const reported = readOrigin(line);
+        if (reported) yield* Deferred.succeed(ready, reported);
       }),
     ),
     Effect.forkScoped,
