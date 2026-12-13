@@ -14,6 +14,7 @@ const { Slot, sharing, created } = vi.hoisted(() => ({
   sharing: { messages: [] as Array<{ status: "pending" | "dismissed" }> },
 }));
 
+vi.mock("../cloud/publicConfig", () => ({ hasCloudPublicConfig: () => false }));
 vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
   ScrollView: Slot,
@@ -50,6 +51,7 @@ vi.mock("./ThreadGuestShareBar", () => ({
     created.share !== undefined
       ? created.share
       : {
+          host: "env.t3.test",
           guestName: null,
           expiresAt: "1970-01-01T00:00:01.000Z",
           messages: sharing.messages,

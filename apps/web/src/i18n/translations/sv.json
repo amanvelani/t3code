@@ -23268,5 +23268,12 @@
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",
-  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide"
+  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
+  "6dd4bd2b15d1c61c": "Gästkod",
+  "860dbe51b017b685": "Gästen har anslutit",
+  "cdfddbd569b59475": "Värden behöver ett Microsoft-arbetskonto. Endast personer i din organisation kan begära åtkomst. Du godkänner en webbläsare.",
+  "4e0f08c096b38a94": "Godkänt. Be gästen att fortsätta.",
+  "287a4ed37b175ba7": "Be gästen om koden via en betrodd kanal. Ange den här för att godkänna webbläsaren.",
+  "562b74e5e87c1322": "Kontrollera koden med gästen. Begäran kan ha löpt ut.",
+  "857545b89f17fc11": "Gästkod"
 }

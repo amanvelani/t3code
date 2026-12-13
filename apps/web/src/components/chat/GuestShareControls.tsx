@@ -1,3 +1,4 @@
+import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { useAtomValue } from "@effect/atom-react";
 import {
   isAtomCommandInterrupted,
@@ -5,6 +6,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
+  isGuestTunnel,
   type ChatAttachment,
   type GuestMessageId,
   type ScopedThreadRef,
@@ -12,11 +14,12 @@ import {
 } from "@t3tools/contracts";
 import { msg, T, useGT, plural, part } from "gt-react";
 import { CheckIcon, CopyIcon, UserIcon } from "lucide-react";
+import * as DateTime from "effect/DateTime";
 import { useState } from "react";
 
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
-import { useQuietThreadProjection } from "~/state/entities";
+import { useQuietThreadProjection, useThreadUpdatedAt } from "~/state/entities";
 import { serverEnvironment } from "~/state/server";
 import { useEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
@@ -40,7 +43,7 @@ import { type ChatFileAttachment, isImageAttachment } from "../../types";
 import { buildExpandedImagePreview, type ExpandedImagePreview } from "./ExpandedImagePreview";
 import { GuestMessageAttachments } from "./GuestMessageAttachments";
 import { GuestMessageName, guestBubbleClassName } from "./guestMessageStyle";
-import { guestShareDialog } from "./guestShareDialogState";
+import { guestShareDialog, openGuestShareDialog } from "./guestShareDialogState";
 
 function useThreadGuestShare(threadRef: ScopedThreadRef | null): ThreadGuestShare | null {
   return useQuietThreadProjection(threadRef)?.projection.thread.guestShare ?? null;
@@ -60,7 +63,7 @@ export function GuestShareDialogHost() {
 type CreateState =
   | { readonly status: "idle" }
   | { readonly status: "creating" }
-  | { readonly status: "created"; readonly url: string }
+  | { readonly status: "created"; readonly url: string; readonly share: ThreadGuestShare }
   | { readonly status: "failed"; readonly message: string };
 
 function GuestShareDialog({
@@ -72,12 +75,18 @@ function GuestShareDialog({
 }) {
   const gt = useGT();
   const activeShare = useThreadGuestShare(threadRef);
+  const updatedAt = useThreadUpdatedAt(threadRef);
   const canCreate = useAtomValue(
     serverEnvironment.createGuestShare.permissionAtom(threadRef.environmentId),
   );
   const createGuestShare = useAtomCommand(serverEnvironment.createGuestShare, {
     reportFailure: false,
   });
+  const createTunnel = useAtomCommand(serverEnvironment.createGuestTunnel, {
+    reportFailure: false,
+  });
+  const cloudEnabled = hasCloudPublicConfig();
+  const [tenant, setTenant] = useState(!cloudEnabled);
   const { copyToClipboard, isCopied } = useCopyToClipboard({
     target: {
       target: "guest link",
@@ -87,14 +96,30 @@ function GuestShareDialog({
   });
   const [state, setState] = useState<CreateState>({ status: "idle" });
 
+  const expired = useDeadlinePassed(activeShare ? Date.parse(activeShare.expiresAt) : null);
+  const createdExpired = useDeadlinePassed(
+    state.status === "created" ? Date.parse(state.share.expiresAt) : null,
+  );
+  const created =
+    state.status === "created" &&
+    !createdExpired &&
+    (!updatedAt ||
+      DateTime.toEpochMillis(updatedAt) < Date.parse(state.share.createdAt) ||
+      (activeShare?.id === state.share.id && activeShare.guestName === null))
+      ? state
+      : null;
+  const pending =
+    activeShare && !expired && isGuestTunnel(activeShare) && activeShare.guestName === null
+      ? activeShare
+      : null;
   const create = async () => {
     setState({ status: "creating" });
-    const result = await createGuestShare({
+    const result = await (tenant ? createTunnel : createGuestShare)({
       environmentId: threadRef.environmentId,
       input: { threadId: threadRef.threadId },
     });
     if (result._tag === "Success") {
-      setState({ status: "created", url: result.value.url });
+      setState({ status: "created", url: result.value.url, share: result.value.share });
       return;
     }
     if (isAtomCommandInterrupted(result)) {
@@ -128,34 +153,85 @@ function GuestShareDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          {state.status === "created" ? (
-            <div className="flex items-center gap-2">
-              <Input
-                readOnly
-                aria-label={gt`Guest link`}
-                value={state.url}
-                onFocus={(event) => event.currentTarget.select()}
+          <div className="flex flex-col gap-3">
+            {!created ? (
+              <>
+                {cloudEnabled ? (
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant={tenant ? "outline" : "default"}
+                      aria-pressed={!tenant}
+                      disabled={state.status === "creating"}
+                      onClick={() => {
+                        setTenant(false);
+                        setState({ status: "idle" });
+                      }}
+                    >
+                      T3 Connect
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={tenant ? "default" : "outline"}
+                      aria-pressed={tenant}
+                      disabled={state.status === "creating"}
+                      onClick={() => {
+                        setTenant(true);
+                        setState({ status: "idle" });
+                      }}
+                    >
+                      {gt`Dev Tunnels`}
+                    </Button>
+                  </div>
+                ) : null}
+                {tenant ? (
+                  <p className="text-muted-foreground text-sm">
+                    {!cloudEnabled ? <strong>{gt`Dev Tunnels`} · </strong> : null}
+                    <T>
+                      Requires a Microsoft work account on the host. Only your organization can
+                      request access. You approve one browser.
+                    </T>
+                  </p>
+                ) : null}
+              </>
+            ) : null}
+            {created ? (
+              <div className="flex items-center gap-2">
+                <Input
+                  readOnly
+                  aria-label={gt`Guest link`}
+                  value={created.url}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+                <Button size="sm" variant="outline" onClick={() => copyToClipboard(created.url)}>
+                  {isCopied ? <CheckIcon /> : <CopyIcon />}
+                  {isCopied ? gt`Copied` : gt({ context: "verb, copy the link" })`Copy`}
+                </Button>
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                {activeShare !== null
+                  ? gt`A new link ends the current one.`
+                  : gt`The link works once and expires in 24 hours.`}
+              </p>
+            )}
+            {pending && state.status !== "creating" ? (
+              <GuestApproval
+                key={pending.id}
+                share={pending}
+                threadRef={threadRef}
+                onClose={onClose}
               />
-              <Button size="sm" variant="outline" onClick={() => copyToClipboard(state.url)}>
-                {isCopied ? <CheckIcon /> : <CopyIcon />}
-                {isCopied ? gt`Copied` : gt({ context: "verb, copy the link" })`Copy`}
-              </Button>
-            </div>
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              {activeShare !== null
-                ? gt`A new link ends the current one.`
-                : gt`The link works once and expires in 24 hours.`}
-            </p>
-          )}
-          {state.status === "failed" ? (
-            <p role="alert" className="text-destructive text-xs">
-              {state.message}
-            </p>
-          ) : null}
+            ) : null}
+            {state.status === "failed" ? (
+              <p role="alert" className="text-destructive text-xs">
+                {state.message}
+              </p>
+            ) : null}
+          </div>
         </DialogPanel>
         <DialogFooter>
-          {state.status === "created" ? (
+          {created ? (
             <Button size="sm" onClick={onClose}>
               <T context="button that closes the dialog">Done</T>
             </Button>
@@ -184,6 +260,98 @@ function GuestShareDialog({
   );
 }
 
+function GuestApproval({
+  share,
+  threadRef,
+  onClose,
+}: {
+  readonly share: ThreadGuestShare;
+  readonly threadRef: ScopedThreadRef;
+  readonly onClose: () => void;
+}) {
+  const gt = useGT();
+  const [code, setCode] = useState("");
+  const [status, setStatus] = useState<"idle" | "busy" | "error" | "approved">("idle");
+  const approve = useAtomCommand(serverEnvironment.approveGuestTunnel, { reportFailure: false });
+  const stop = useOrchestrationCommand(threadEnvironment.closeGuestShare, {
+    label: "stop guest share",
+  });
+  const canApprove = useAtomValue(
+    serverEnvironment.approveGuestTunnel.permissionAtom(threadRef.environmentId),
+  );
+  const { environmentId, threadId } = threadRef;
+  return (
+    <div className="flex flex-col gap-2 border-t pt-3">
+      {status === "approved" ? (
+        <p className="text-sm">
+          <T>Approved. Ask your guest to continue.</T>
+        </p>
+      ) : (
+        <>
+          <p className="text-sm">
+            <T>
+              Ask your guest for the code through a trusted channel. Enter it here to approve this
+              browser.
+            </T>
+          </p>
+          <form
+            className="flex items-center gap-2"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (status === "busy" || !canApprove || !/^[A-F0-9]{8}$/.test(code)) return;
+              setStatus("busy");
+              const result = await approve({
+                environmentId,
+                input: { threadId, shareId: share.id, code },
+              });
+              setStatus(result._tag === "Success" ? "approved" : "error");
+            }}
+          >
+            <Input
+              aria-label={gt`Guest code`}
+              placeholder={gt`Guest code`}
+              value={code}
+              maxLength={8}
+              autoComplete="off"
+              disabled={status === "busy"}
+              onChange={(event) => {
+                setCode(event.target.value.trim().toUpperCase());
+                setStatus("idle");
+              }}
+            />
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!canApprove || status === "busy" || !/^[A-F0-9]{8}$/.test(code)}
+            >
+              <T>Approve</T>
+            </Button>
+          </form>
+          {status === "error" ? (
+            <p role="alert" className="text-destructive text-xs">
+              <T>Check the code with your guest. The request may have ended.</T>
+            </p>
+          ) : null}
+        </>
+      )}
+      <div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={status === "busy"}
+          onClick={async () => {
+            setStatus("busy");
+            await stop({ environmentId, input: { threadId } });
+            onClose();
+          }}
+        >
+          <T>Stop sharing</T>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /** Header status for a shared thread, with the way to end the share. */
 export function GuestShareIndicator({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const share = useThreadGuestShare(threadRef);
@@ -191,11 +359,17 @@ export function GuestShareIndicator({ threadRef }: { readonly threadRef: ScopedT
     label: "stop guest share",
   });
   const [closing, setClosing] = useState(false);
+  const expired = useDeadlinePassed(share ? Date.parse(share.expiresAt) : null);
   if (share === null) return null;
   return (
     <div className="flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
       <UserIcon aria-hidden className="size-3.5" />
       <GuestShareStatus share={share} />
+      {!expired && isGuestTunnel(share) && share.guestName === null ? (
+        <Button size="xs" variant="outline" onClick={() => openGuestShareDialog(threadRef)}>
+          <T>Guest code</T>
+        </Button>
+      ) : null}
       <Button
         size="xs"
         variant="ghost-muted"
@@ -229,7 +403,9 @@ function GuestShareStatus({ share }: { readonly share: ThreadGuestShare }) {
   return (
     <span>
       {share.guestName !== null
-        ? gt`${{ guestName: share.guestName }} is a guest`
+        ? isGuestTunnel(share)
+          ? gt`Guest joined`
+          : gt`${{ guestName: share.guestName }} is a guest`
         : gt`Guest link active`}
     </span>
   );

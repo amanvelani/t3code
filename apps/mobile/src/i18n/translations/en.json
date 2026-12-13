@@ -13985,5 +13985,12 @@
   "1ab119761e56e578": "Sets both light and dark appearances",
   "24acaf6376f08666": [["theme"], " theme"],
   "fc81bc22e1922b68": [["mode"], " appearance"],
-  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show."
+  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
+  "860dbe51b017b685": "Guest joined",
+  "bd7f5c533eac08c3": "Dev Tunnels",
+  "6dd4bd2b15d1c61c": "Guest code",
+  "cdfddbd569b59475": "Requires a Microsoft work account on the host. Only your organization can request access. You approve one browser.",
+  "4e0f08c096b38a94": "Approved. Ask your guest to continue.",
+  "287a4ed37b175ba7": "Ask your guest for the code through a trusted channel. Enter it here to approve this browser.",
+  "562b74e5e87c1322": "Check the code with your guest. The request may have ended."
 }

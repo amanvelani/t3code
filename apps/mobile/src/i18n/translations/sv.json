@@ -14075,5 +14075,12 @@
   "1ab119761e56e578": "Anger både ljust och mörkt utseende",
   "24acaf6376f08666": ["Temat ", ["theme"]],
   "fc81bc22e1922b68": ["Utseende ", ["mode"]],
-  "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid."
+  "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
+  "860dbe51b017b685": "Gästen har anslutit",
+  "bd7f5c533eac08c3": "Dev Tunnels",
+  "6dd4bd2b15d1c61c": "Gästkod",
+  "cdfddbd569b59475": "Värden behöver ett Microsoft-arbetskonto. Endast personer i din organisation kan begära åtkomst. Du godkänner en webbläsare.",
+  "4e0f08c096b38a94": "Godkänt. Be gästen att fortsätta.",
+  "287a4ed37b175ba7": "Be gästen om koden via en betrodd kanal. Ange den här för att godkänna webbläsaren.",
+  "562b74e5e87c1322": "Kontrollera koden med gästen. Begäran kan ha löpt ut."
 }

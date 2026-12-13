@@ -250,6 +250,7 @@ import {
 import {
   GuestShareCreateError,
   GuestShareCreateInput,
+  GuestTunnelApprovalInput,
   GuestShareCreateResult,
 } from "./guestShare.ts";
 import { PullRequestReviewGuideResult } from "./pullRequestReviewGuide.ts";
@@ -707,6 +708,8 @@ export const WS_METHODS = {
   secretsAnswerRequest: "secrets.answerRequest",
   agentFeedbackAnswerRequest: "agentFeedback.answerRequest",
   guestShareCreate: "guestShare.create",
+  guestTunnelCreate: "guestTunnel.create",
+  guestTunnelApprove: "guestTunnel.approve",
   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
 
@@ -2658,6 +2661,16 @@ const WsScheduledTasksRotateWebhookTokenRpc = Rpc.make(
   },
 );
 
+const WsGuestTunnelCreateRpc = Rpc.make(WS_METHODS.guestTunnelCreate, {
+  payload: GuestShareCreateInput,
+  success: GuestShareCreateResult,
+  error: Schema.Union([GuestShareCreateError, EnvironmentAuthorizationError]),
+});
+const WsGuestTunnelApproveRpc = Rpc.make(WS_METHODS.guestTunnelApprove, {
+  payload: GuestTunnelApprovalInput,
+  error: Schema.Union([GuestShareCreateError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2728,6 +2741,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssueTrackersConnectRpc,
   WsIssueTrackersBindProjectRpc,
   WsGuestShareCreateRpc,
+  WsGuestTunnelCreateRpc,
+  WsGuestTunnelApproveRpc,
   WsServerProbeRpc,
   WsServerGetConfigRpc,
   WsServerRefreshProvidersRpc,

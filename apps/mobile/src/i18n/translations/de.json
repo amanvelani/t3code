@@ -14247,5 +14247,12 @@
   "1ab119761e56e578": "Legt helle und dunkle Darstellung fest",
   "24acaf6376f08666": ["Design ", ["theme"]],
   "fc81bc22e1922b68": ["Darstellung ", ["mode"]],
-  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt."
+  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt.",
+  "860dbe51b017b685": "Gast beigetreten",
+  "bd7f5c533eac08c3": "Dev Tunnels",
+  "6dd4bd2b15d1c61c": "Gastcode",
+  "cdfddbd569b59475": "Auf dem Host ist ein Microsoft-Geschäftskonto erforderlich. Nur Mitglieder deiner Organisation können Zugriff anfordern. Du genehmigst einen Browser.",
+  "4e0f08c096b38a94": "Genehmigt. Bitte deinen Gast, fortzufahren.",
+  "287a4ed37b175ba7": "Lass dir den Code über einen vertrauenswürdigen Kanal schicken. Gib ihn hier ein, um diesen Browser zuzulassen.",
+  "562b74e5e87c1322": "Überprüfe den Code mit deinem Gast. Die Anfrage ist möglicherweise abgelaufen."
 }

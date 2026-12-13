@@ -14259,5 +14259,12 @@
   "1ab119761e56e578": "Définit les apparences claire et sombre",
   "24acaf6376f08666": ["Thème ", ["theme"]],
   "fc81bc22e1922b68": ["Apparence ", ["mode"]],
-  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours."
+  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours.",
+  "860dbe51b017b685": "L’invité a rejoint la conversation",
+  "bd7f5c533eac08c3": "Dev Tunnels",
+  "6dd4bd2b15d1c61c": "Code invité",
+  "cdfddbd569b59475": "Un compte professionnel Microsoft est requis sur l’hôte. Seuls les membres de votre organisation peuvent demander l’accès. Vous autorisez un seul navigateur.",
+  "4e0f08c096b38a94": "Accès approuvé. Demandez à votre invité de continuer.",
+  "287a4ed37b175ba7": "Demandez le code à votre invité via un canal de confiance. Saisissez-le ici pour autoriser ce navigateur.",
+  "562b74e5e87c1322": "Vérifiez le code avec votre invité. La demande a peut-être expiré."
 }

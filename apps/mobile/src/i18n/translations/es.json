@@ -14210,5 +14210,12 @@
   "1ab119761e56e578": "Define las apariencias clara y oscura",
   "24acaf6376f08666": ["Tema ", ["theme"]],
   "fc81bc22e1922b68": ["Apariencia ", ["mode"]],
-  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran."
+  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran.",
+  "860dbe51b017b685": "El invitado se ha unido",
+  "bd7f5c533eac08c3": "Dev Tunnels",
+  "6dd4bd2b15d1c61c": "Código de invitado",
+  "cdfddbd569b59475": "El host necesita una cuenta profesional de Microsoft. Solo los miembros de tu organización pueden solicitar acceso. Autorizas un único navegador.",
+  "4e0f08c096b38a94": "Acceso aprobado. Pide al invitado que continúe.",
+  "287a4ed37b175ba7": "Pide el código al invitado por un canal de confianza. Introdúcelo aquí para autorizar este navegador.",
+  "562b74e5e87c1322": "Comprueba el código con el invitado. Es posible que la solicitud haya caducado."
 }

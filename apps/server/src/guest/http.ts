@@ -105,27 +105,31 @@ const readJson = Effect.gen(function* () {
   );
 });
 
+export const redeemGuest = Effect.fn("GuestHttp.redeem")(function* (body: GuestRedeemRequest) {
+  const guestShares = yield* GuestShareService;
+  return yield* guestShares.redeem(body).pipe(
+    Effect.flatMap(({ token, shareId }) =>
+      HttpServerResponse.empty({ status: 204, headers: NO_STORE }).pipe(
+        HttpServerResponse.setCookie(guestSessionCookieName(shareId), token, {
+          httpOnly: true,
+          secure: true,
+          sameSite: "strict",
+          path: GUEST_ROUTE_PREFIX,
+          maxAge: Duration.millis(GUEST_SHARE_TTL_MS),
+        }),
+      ),
+    ),
+    Effect.catchTags({ GuestShareAccessError: errorResponse }),
+  );
+});
+
 const redeemRoute = HttpRouter.add(
   "POST",
   `${GUEST_ROUTE_PREFIX}/redeem`,
   Effect.gen(function* () {
     const body = yield* readJson.pipe(Effect.flatMap(decodeRedeem), Effect.option);
     if (body._tag === "None") return yield* badRequest;
-    const guestShares = yield* GuestShareService;
-    return yield* guestShares.redeem(body.value).pipe(
-      Effect.flatMap(({ token, shareId }) =>
-        HttpServerResponse.empty({ status: 204, headers: NO_STORE }).pipe(
-          HttpServerResponse.setCookie(guestSessionCookieName(shareId), token, {
-            httpOnly: true,
-            secure: true,
-            sameSite: "strict",
-            path: GUEST_ROUTE_PREFIX,
-            maxAge: Duration.millis(GUEST_SHARE_TTL_MS),
-          }),
-        ),
-      ),
-      Effect.catchTags({ GuestShareAccessError: errorResponse }),
-    );
+    return yield* redeemGuest(body.value);
   }),
 );
 
@@ -361,8 +365,7 @@ const mediaRoute = HttpRouter.add(
   }),
 );
 
-export const layer = Layer.mergeAll(
-  redeemRoute,
+export const sessionRoutes = Layer.mergeAll(
   sessionRoute,
   submitRoute,
   streamRoute,
@@ -373,3 +376,5 @@ export const layer = Layer.mergeAll(
   attachmentRoute,
   mediaRoute,
 );
+
+export const layer = Layer.merge(redeemRoute, sessionRoutes);

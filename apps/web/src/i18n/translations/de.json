@@ -23494,5 +23494,12 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
+  "6dd4bd2b15d1c61c": "Gastcode",
+  "860dbe51b017b685": "Gast beigetreten",
+  "cdfddbd569b59475": "Auf dem Host ist ein Microsoft-Geschäftskonto erforderlich. Nur Mitglieder deiner Organisation können Zugriff anfordern. Du genehmigst einen Browser.",
+  "4e0f08c096b38a94": "Genehmigt. Bitte deinen Gast, fortzufahren.",
+  "287a4ed37b175ba7": "Lass dir den Code über einen vertrauenswürdigen Kanal schicken. Gib ihn hier ein, um diesen Browser zuzulassen.",
+  "562b74e5e87c1322": "Überprüfe den Code mit deinem Gast. Die Anfrage ist möglicherweise abgelaufen.",
+  "857545b89f17fc11": "Gastcode"
 }

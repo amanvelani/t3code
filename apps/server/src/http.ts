@@ -1068,3 +1068,18 @@ export const layerStaticAndDevRoute = Layer.unwrap(
     Effect.map((assets) => HttpRouter.add("GET", "*", handleStaticAndDevRequest(assets))),
   ),
 );
+
+// A tenant tunnel serves the guest client without the normal app's catch-all route.
+export const layerGuestStatic = Layer.unwrap(
+  loadImmutableBuildAssets.pipe(
+    Effect.map((assets) => {
+      const serve = handleStaticAndDevRequest(assets);
+      return Layer.mergeAll(
+        HttpRouter.add("GET", "/guest", serve),
+        HttpRouter.add("GET", "/assets/*", serve),
+        HttpRouter.add("GET", "/favicon.ico", serve),
+        HttpRouter.add("GET", "/manifest.webmanifest", serve),
+      );
+    }),
+  ),
+);

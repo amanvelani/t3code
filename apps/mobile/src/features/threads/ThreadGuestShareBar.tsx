@@ -7,6 +7,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
+  isGuestTunnel,
   type ChatAttachment,
   type ScopedThreadRef,
   type ThreadGuestMessage,
@@ -113,7 +114,9 @@ export function ThreadGuestShareBar(props: {
           ? gt`Guest link expired`
           : share.guestName === null
             ? gt`Guest link active`
-            : gt`${{ guestName: share.guestName }} is a guest`}
+            : isGuestTunnel(share)
+              ? gt`Guest joined`
+              : gt`${{ guestName: share.guestName }} is a guest`}
       </Text>
       <Button label={gt`Stop sharing`} tone="text" disabled={disabled} onPress={stopSharing} />
     </View>

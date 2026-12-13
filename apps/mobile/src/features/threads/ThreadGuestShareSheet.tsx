@@ -1,3 +1,4 @@
+import { hasCloudPublicConfig } from "../cloud/publicConfig";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, usePreventRemove, type StaticScreenProps } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -5,7 +6,12 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ThreadGuestShare, ThreadId } from "@t3tools/contracts";
+import {
+  isGuestTunnel,
+  type EnvironmentId,
+  type ThreadGuestShare,
+  type ThreadId,
+} from "@t3tools/contracts";
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import * as DateTime from "effect/DateTime";
 import { useMemo, useState } from "react";
@@ -14,7 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
 import { SymbolView } from "../../components/ui/AppSymbol";
-import { AppText as Text } from "../../components/ui/AppText";
+import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import * as Dialog from "../../components/ui/Dialog";
 import { ScreenContent } from "../../components/ui/ScreenContent";
@@ -23,7 +29,7 @@ import { useDeadlinePassed } from "../../lib/clock";
 import { tryCopyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import { NativeStackScreenOptions } from "../../native/StackHeader";
 import { serverEnvironment } from "../../state/server";
-import { environmentThreadDetails } from "../../state/threads";
+import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useThreadGuestShare } from "./ThreadGuestShareBar";
 
@@ -71,6 +77,11 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
   const createGuestShare = useAtomCommand(serverEnvironment.createGuestShare, {
     reportFailure: false,
   });
+  const createTunnel = useAtomCommand(serverEnvironment.createGuestTunnel, {
+    reportFailure: false,
+  });
+  const cloudEnabled = hasCloudPublicConfig();
+  const [tenant, setTenant] = useState(!cloudEnabled);
   const [state, setState] = useState<CreateState>({ status: "idle" });
   const [copiedAtMs, setCopiedAtMs] = useState<number | null>(null);
   const copyFeedbackEnded = useDeadlinePassed(
@@ -88,7 +99,10 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
       return;
     }
     setState({ status: "creating" });
-    const result = await createGuestShare({ environmentId, input: { threadId } });
+    const result = await (tenant ? createTunnel : createGuestShare)({
+      environmentId,
+      input: { threadId },
+    });
     if (result._tag === "Success") {
       setState({ status: "created", url: result.value.url, share: result.value.share });
       return;
@@ -142,6 +156,15 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
       contentContainerClassName="gap-5 px-5 pt-4"
       contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
     >
+      {activeShare && isGuestTunnel(activeShare) && activeShare.guestName === null && !creating ? (
+        <GuestApproval
+          key={activeShare.id}
+          environmentId={environmentId}
+          threadId={threadId}
+          share={activeShare}
+          onClose={close}
+        />
+      ) : null}
       {createdLink !== null ? (
         <>
           <View className="gap-2">
@@ -191,6 +214,37 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
               </T>
             </Text>
           </View>
+          {cloudEnabled ? (
+            <View className="flex-row gap-2">
+              <Button
+                label="T3 Connect"
+                tone={tenant ? "secondary" : "primary"}
+                disabled={creating}
+                onPress={() => {
+                  setTenant(false);
+                  setState({ status: "idle" });
+                }}
+              />
+              <Button
+                label={gt`Dev Tunnels`}
+                tone={tenant ? "primary" : "secondary"}
+                disabled={creating}
+                onPress={() => {
+                  setTenant(true);
+                  setState({ status: "idle" });
+                }}
+              />
+            </View>
+          ) : null}
+          {tenant ? (
+            <Text className="text-sm text-foreground-muted">
+              {!cloudEnabled ? <Text>{gt`Dev Tunnels`} · </Text> : null}
+              <T>
+                Requires a Microsoft work account on the host. Only your organization can request
+                access. You approve one browser.
+              </T>
+            </Text>
+          ) : null}
           <View className="gap-1.5">
             {!threadLoaded ? (
               <Text className="text-sm text-foreground-muted">
@@ -200,7 +254,7 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
               </Text>
             ) : activeShare !== null ? (
               <Text className="text-sm text-foreground">
-                {activeShare.guestName !== null
+                {activeShare.guestName !== null && !isGuestTunnel(activeShare)
                   ? gt`${{ name: activeShare.guestName }} is a guest. A new link ends their access.`
                   : gt`A guest link is active. A new link ends the current one.`}
               </Text>
@@ -258,6 +312,82 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
       <NativeStackScreenOptions options={{ sheetCornerRadius: 28 }} />
       <AppBar sheet title={m(TITLE)} hideBottomBorder onBack={close} />
       <ScreenContent>{content}</ScreenContent>
+    </View>
+  );
+}
+
+function GuestApproval({
+  environmentId,
+  threadId,
+  share,
+  onClose,
+}: GuestShareTarget & { readonly share: ThreadGuestShare; readonly onClose: () => void }) {
+  const gt = useGT();
+  const approve = useAtomCommand(serverEnvironment.approveGuestTunnel, { reportFailure: false });
+  const stop = useAtomCommand(threadEnvironment.closeGuestShare, "stop guest sharing");
+  const canApprove = useAtomValue(
+    serverEnvironment.approveGuestTunnel.permissionAtom(environmentId),
+  );
+  const [code, setCode] = useState("");
+  const [status, setStatus] = useState<"idle" | "busy" | "error" | "approved">("idle");
+  return (
+    <View className="gap-3">
+      {status === "approved" ? (
+        <Text>
+          <T>Approved. Ask your guest to continue.</T>
+        </Text>
+      ) : (
+        <>
+          <Text className="text-sm text-foreground">
+            <T>
+              Ask your guest for the code through a trusted channel. Enter it here to approve this
+              browser.
+            </T>
+          </Text>
+          <TextInput
+            className="rounded-xl border border-input-border bg-input p-3 text-foreground"
+            accessibilityLabel={gt`Guest code`}
+            placeholder={gt`Guest code`}
+            value={code}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={8}
+            editable={status !== "busy"}
+            onChangeText={(text) => {
+              setCode(text.trim().toUpperCase());
+              setStatus("idle");
+            }}
+          />
+          {status === "error" ? (
+            <Text accessibilityRole="alert" className="text-sm text-danger-foreground">
+              <T>Check the code with your guest. The request may have ended.</T>
+            </Text>
+          ) : null}
+          <Button
+            label={gt`Approve`}
+            tone="primary"
+            disabled={!canApprove || status === "busy" || !/^[A-F0-9]{8}$/.test(code)}
+            onPress={async () => {
+              setStatus("busy");
+              const result = await approve({
+                environmentId,
+                input: { threadId, shareId: share.id, code },
+              });
+              setStatus(result._tag === "Success" ? "approved" : "error");
+            }}
+          />
+        </>
+      )}
+      <Button
+        label={gt`Stop sharing`}
+        disabled={status === "busy"}
+        onPress={async () => {
+          setStatus("busy");
+          const result = await stop({ environmentId, input: { threadId } });
+          if (result._tag === "Success") onClose();
+          else setStatus("idle");
+        }}
+      />
     </View>
   );
 }

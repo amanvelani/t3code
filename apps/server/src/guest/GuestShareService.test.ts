@@ -1,31 +1,26 @@
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
   ChatAttachmentId,
   CommandId,
   EventId,
   GUEST_SHARE_TTL_MS,
+  GuestShareId,
   type GuestStreamEvent,
   MessageId,
   type OrchestrationV2ThreadHistoryPage,
   type OrchestrationV2TurnItem,
   ProjectId,
   ProviderDriverKind,
-  ProviderInstanceId,
   RunId,
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts";
-import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Fiber from "effect/Fiber";
-import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
@@ -34,127 +29,18 @@ import * as TestClock from "effect/testing/TestClock";
 import {
   createAttachmentId,
   resolveAttachmentPath,
-  resolveAttachmentPathById,
   sweepStalePendingAttachments,
 } from "../attachmentStore.ts";
-import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
-import { CloudManagedEndpointRuntime } from "../cloud/ManagedEndpointRuntime.ts";
 import * as ServerConfig from "../config.ts";
-import * as SqlitePersistence from "../persistence/Sqlite.ts";
-import { CodexProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/CodexAdapterV2.ts";
 import * as CommandOutputHub from "../orchestration-v2/CommandOutputHub.ts";
-import * as EffectOutbox from "../orchestration-v2/EffectOutbox.ts";
 import * as EffectWorker from "../orchestration-v2/EffectWorker.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
-import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
-import * as ResourceCleanupService from "../orchestration-v2/ResourceCleanupService.ts";
-import * as ProviderReplayHarness from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
-import * as DocumentText from "../provider/DocumentText.ts";
-import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
-import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
 import * as GuestShareService from "./GuestShareService.ts";
 
-const instanceId = ProviderInstanceId.make("codex");
-const adapter = {
-  instanceId,
-  driver: ProviderDriverKind.make("codex"),
-  getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
-  planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
-  openSession: () => Effect.die("No provider process needed for guest shares"),
-} as ProviderAdapter.ProviderAdapterV2["Service"];
-const layerDatabase = SqlitePersistence.layerMemory;
-const layerOrchestration = Layer.mergeAll(
-  layerDatabase,
-  ProjectionStore.layer.pipe(Layer.provide(layerDatabase)),
-  EffectOutbox.layer.pipe(Layer.provide(layerDatabase)),
-  ProviderReplayHarness.layerWithRegistry(
-    { name: "guest-share-service" },
-    ProviderAdapterRegistry.layerFromAdapters([adapter]),
-    { databaseLayer: layerDatabase, runEffectWorker: false },
-  ),
-);
-
-// The Connect hostname the fake tunnel reports. Tests set it to null to simulate an unlink.
-const hostname = Ref.makeUnsafe<string | null>("env.t3.test");
-const layerConnect = Layer.mock(CloudManagedEndpointRuntime)({
-  inspectConnector: Effect.map(Ref.get(hostname), (value) => ({
-    pid: 1,
-    readyConnections: 1,
-    hostname: value,
-    origin: null,
-    protocol: "http2",
-  })),
-});
-const layerProviders = Layer.mock(ProviderRegistry.ProviderRegistry)({
-  getProviders: Effect.succeed([]),
-});
-const layerConfig = ServerConfig.layerTest(process.cwd(), { prefix: "t3-guest-share-" });
-// The real cleanup also closes terminals, previews and devices; these tests only need the files gone.
-const layerCleanup = Layer.effect(
-  ResourceCleanupService.ResourceCleanupService,
-  Effect.gen(function* () {
-    const { attachmentsDir } = yield* ServerConfig.ServerConfig;
-    const fileSystem = yield* FileSystem.FileSystem;
-    return {
-      cleanupScheduledTasks: () => Effect.void,
-      cleanupTerminals: () => Effect.void,
-      cleanupPreviews: () => Effect.void,
-      cleanupDevices: () => Effect.void,
-      cleanupAttachments: (attachmentIds) =>
-        Effect.forEach(
-          attachmentIds,
-          (attachmentId) => {
-            const path = resolveAttachmentPathById({ attachmentsDir, attachmentId });
-            return path === null ? Effect.void : fileSystem.remove(path).pipe(Effect.orDie);
-          },
-          { discard: true },
-        ),
-    };
-  }),
-).pipe(
-  Layer.provide(layerConfig),
-  Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
-);
-class RecordedAnalytics extends Context.Service<
-  RecordedAnalytics,
-  Ref.Ref<ReadonlyArray<Readonly<Record<string, unknown>>>>
->()("t3/guest/GuestShareService.test/RecordedAnalytics") {}
-const layerAnalytics = Layer.effectContext(
-  Effect.gen(function* () {
-    const recorded = yield* Ref.make<ReadonlyArray<Readonly<Record<string, unknown>>>>([]);
-    return Context.make(RecordedAnalytics, recorded).pipe(
-      Context.add(
-        AnalyticsService.AnalyticsService,
-        AnalyticsService.AnalyticsService.of({
-          record: (event, properties) =>
-            Ref.update(recorded, (events) => [...events, { event, ...properties }]).pipe(
-              Effect.as(true),
-            ),
-          flush: Effect.void,
-          recordOwners: () => Effect.void,
-        }),
-      ),
-    );
-  }),
-);
-const layerTest = GuestShareService.layer.pipe(
-  Layer.provideMerge(
-    CommandOutputHub.layer.pipe(
-      Layer.provideMerge(layerOrchestration.pipe(Layer.provide(layerCleanup))),
-    ),
-  ),
-  Layer.provide(layerProviders),
-  Layer.provideMerge(ServerSettings.layerTest({ guestSharingEnabled: true })),
-  Layer.provide(layerConnect),
-  Layer.provideMerge(layerAnalytics),
-  Layer.provide(ServerSecretStore.layer),
-  Layer.provide(DocumentText.layer),
-  Layer.provideMerge(layerConfig),
-  Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
-);
+import * as DocumentText from "../provider/DocumentText.ts";
+import { hostname, instanceId, layerTest, makeTestLayer } from "./GuestShareService.testkit.ts";
 
 const threadId = ThreadId.make("thread:guest-share-service");
 
@@ -1374,4 +1260,66 @@ it.effect(
         "unavailable",
       );
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
+);
+
+it.effect("binds a Dev Tunnel to one share and releases its listener when replaced", () =>
+  Effect.gen(function* () {
+    const released = yield* Deferred.make<void>();
+    const invite = yield* Deferred.make<string>();
+    const layer = makeTestLayer({
+      start: (_service, _id, credential) =>
+        Effect.gen(function* () {
+          yield* Deferred.succeed(invite, credential);
+          yield* Effect.addFinalizer(() => Deferred.succeed(released, undefined));
+          return {
+            host: "demo.usw2.devtunnels.ms",
+            url: "https://demo.usw2.devtunnels.ms/join#one",
+            approve: (code) => Effect.succeed(code === "1234ABCD"),
+            stopped: Effect.never,
+          };
+        }),
+    });
+    yield* Effect.gen(function* () {
+      const { guestShares, credential: old } = yield* shareThread;
+      yield* Ref.set(hostname, null);
+      const { share, url } = yield* guestShares.createTunnel({ threadId });
+      assert.match(url, /devtunnels.ms\/join#/);
+      const credential = yield* Deferred.await(invite);
+      const input = { threadId, shareId: share.id, code: "1234ABCD" };
+      assert.equal(
+        (yield* Effect.flip(guestShares.approveTunnel({ ...input, code: "ABCD1234" }))).reason,
+        "approval_failed",
+      );
+      yield* guestShares.approveTunnel(input);
+      const redeem = guestShares.redeem({ credential, name: "Guest" });
+      assert.equal((yield* Effect.flip(redeem)).reason, "inactive");
+      const { token } = yield* redeem.pipe(
+        Effect.provideService(GuestShareService.GuestIngress, share.id),
+      );
+      yield* guestShares
+        .check(token)
+        .pipe(Effect.provideService(GuestShareService.GuestIngress, share.id));
+      assert.equal((yield* Effect.flip(guestShares.check(token))).reason, "inactive");
+      assert.equal(
+        (yield* Effect.flip(
+          guestShares
+            .check(token)
+            .pipe(
+              Effect.provideService(GuestShareService.GuestIngress, GuestShareId.make("other")),
+            ),
+        )).reason,
+        "inactive",
+      );
+      yield* Ref.set(hostname, "env.t3.test");
+      assert.isTrue(
+        Exit.isFailure(yield* Effect.exit(guestShares.redeem({ credential: old, name: "Other" }))),
+      );
+      yield* guestShares.create({ threadId });
+      yield* Deferred.await(released);
+      assert.equal(
+        (yield* Effect.flip(guestShares.approveTunnel(input))).reason,
+        "approval_failed",
+      );
+    }).pipe(Effect.provide(layer));
+  }),
 );

@@ -2639,6 +2639,14 @@ export function createServerEnvironmentAtoms<R, E>(
       scheduler: workflowDefinitionScheduler,
       concurrency: workflowDefinitionConcurrency,
     }),
+    createGuestTunnel: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:guest-tunnel:create",
+      tag: WS_METHODS.guestTunnelCreate,
+    }),
+    approveGuestTunnel: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:guest-tunnel:approve",
+      tag: WS_METHODS.guestTunnelApprove,
+    }),
     createGuestShare: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:guest-share:create",
       tag: WS_METHODS.guestShareCreate,

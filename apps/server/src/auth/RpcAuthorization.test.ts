@@ -7,6 +7,7 @@ import {
   AuthAccessWriteScope,
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
+  GuestShareId,
   ProviderDriverKind,
   ProviderInstanceId,
   ProjectId,
@@ -342,8 +343,15 @@ it.effect("hands out a link code or a guest link only within what the session it
           tag,
         ): tag is Exclude<
           keyof typeof RPC_REQUIRED_SCOPES,
-          typeof WS_METHODS.peerLinksPairLink | typeof WS_METHODS.guestShareCreate
-        > => tag !== WS_METHODS.peerLinksPairLink && tag !== WS_METHODS.guestShareCreate,
+          | typeof WS_METHODS.peerLinksPairLink
+          | typeof WS_METHODS.guestShareCreate
+          | typeof WS_METHODS.guestTunnelCreate
+          | typeof WS_METHODS.guestTunnelApprove
+        > =>
+          tag !== WS_METHODS.peerLinksPairLink &&
+          tag !== WS_METHODS.guestShareCreate &&
+          tag !== WS_METHODS.guestTunnelCreate &&
+          tag !== WS_METHODS.guestTunnelApprove,
       ),
     );
     let handled = 0;
@@ -361,6 +369,12 @@ it.effect("hands out a link code or a guest link only within what the session it
             urls: [],
           };
         }),
+      ),
+      group.toLayerHandler(WS_METHODS.guestTunnelCreate, () =>
+        Effect.die("unauthorized tunnel creation"),
+      ),
+      group.toLayerHandler(WS_METHODS.guestTunnelApprove, () =>
+        Effect.die("unauthorized tunnel approval"),
       ),
       group.toLayerHandler(WS_METHODS.guestShareCreate, () =>
         Effect.sync(() => handled++).pipe(Effect.andThen(Effect.die("no share in this test"))),
@@ -380,6 +394,16 @@ it.effect("hands out a link code or a guest link only within what the session it
     ).toMatchObject({ requiredPermission: AuthOrchestrationReadScope });
     expect(
       yield* manager[WS_METHODS.guestShareCreate]({ threadId }).pipe(Effect.flip),
+    ).toMatchObject({ requiredPermission: AuthOrchestrationReadScope });
+    expect(
+      yield* manager[WS_METHODS.guestTunnelCreate]({ threadId }).pipe(Effect.flip),
+    ).toMatchObject({ requiredPermission: AuthOrchestrationReadScope });
+    expect(
+      yield* manager[WS_METHODS.guestTunnelApprove]({
+        threadId,
+        shareId: GuestShareId.make("guest"),
+        code: "1234ABCD",
+      }).pipe(Effect.flip),
     ).toMatchObject({ requiredPermission: AuthOrchestrationReadScope });
 
     const supervisor = yield* clientWith([

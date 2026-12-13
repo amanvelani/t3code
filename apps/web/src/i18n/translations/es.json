@@ -23419,5 +23419,12 @@
   "8a7fde7c3ead39fc": "Guía de revisión lista",
   "6d7f7e9d1c304fbf": "Falló la guía de revisión",
   "3c0251c48f1b09b1": "Abrir guía",
-  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión"
+  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión",
+  "6dd4bd2b15d1c61c": "Código de invitado",
+  "860dbe51b017b685": "El invitado se ha unido",
+  "cdfddbd569b59475": "El host necesita una cuenta profesional de Microsoft. Solo los miembros de tu organización pueden solicitar acceso. Autorizas un único navegador.",
+  "4e0f08c096b38a94": "Acceso aprobado. Pide al invitado que continúe.",
+  "287a4ed37b175ba7": "Pide el código al invitado por un canal de confianza. Introdúcelo aquí para autorizar este navegador.",
+  "562b74e5e87c1322": "Comprueba el código con el invitado. Es posible que la solicitud haya caducado.",
+  "857545b89f17fc11": "Código de invitado"
 }

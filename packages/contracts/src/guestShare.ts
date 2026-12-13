@@ -11,7 +11,7 @@ import {
 } from "./baseSchemas.ts";
 
 /**
- * A guest share lets one unauthenticated browser watch a thread over T3 Connect and propose
+ * A guest share lets one browser watch a shared thread and propose
  * messages the owner must send or dismiss. The thread projection holds this public state; the
  * credentials are derived from the share id with a server key and never stored.
  */
@@ -42,7 +42,7 @@ export type ThreadGuestMessage = typeof ThreadGuestMessage.Type;
 
 export const ThreadGuestShare = Schema.Struct({
   id: GuestShareId,
-  /** The T3 Connect tunnel hostname the link points at. Guest routes require it to still serve. */
+  /** The tunnel hostname the link points at. Guest routes require it to still serve. */
   host: TrimmedNonEmptyString,
   createdAt: IsoDateTime,
   expiresAt: IsoDateTime,
@@ -55,6 +55,15 @@ export type ThreadGuestShare = typeof ThreadGuestShare.Type;
 export const pendingGuestMessageCount = (share: ThreadGuestShare | null | undefined): number =>
   share?.messages.filter((message) => message.status === "pending").length ?? 0;
 
+export const GuestTunnelApprovalInput = Schema.Struct({
+  threadId: ThreadId,
+  shareId: GuestShareId,
+  code: Schema.String.check(Schema.isPattern(/^[A-F0-9]{8}$/)),
+});
+export type GuestTunnelApprovalInput = typeof GuestTunnelApprovalInput.Type;
+
+export const isGuestTunnel = (share: ThreadGuestShare) => share.host.endsWith(".devtunnels.ms");
+
 export const GuestShareCreateInput = Schema.Struct({ threadId: ThreadId });
 export type GuestShareCreateInput = typeof GuestShareCreateInput.Type;
 
@@ -66,6 +75,10 @@ export type GuestShareCreateResult = typeof GuestShareCreateResult.Type;
 
 const GUEST_SHARE_CREATE_MESSAGES = {
   disabled: "Guest links are off. Turn them on in Settings > Labs.",
+  work_account: "Sign in to Dev Tunnels on the host with a Microsoft work account.",
+  tunnel_failed:
+    "Could not start a guest tunnel. Check the Dev Tunnels CLI and work account on the host.",
+  approval_failed: "Check the code with your guest. The request may have ended.",
   connect_unavailable: "Guest links need a running T3 Connect tunnel.",
   thread_unavailable: "This thread cannot be shared.",
   read_failed: "Failed to read the shared thread.",
@@ -78,6 +91,9 @@ export class GuestShareCreateError extends Schema.TaggedError<GuestShareCreateEr
     reason: Schema.Literals([
       "disabled",
       "connect_unavailable",
+      "work_account",
+      "tunnel_failed",
+      "approval_failed",
       "thread_unavailable",
       "read_failed",
       "changed",

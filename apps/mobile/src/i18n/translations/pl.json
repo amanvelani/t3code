@@ -15310,5 +15310,12 @@
   "1ab119761e56e578": "Ustawia zarówno jasny, jak i ciemny wygląd",
   "24acaf6376f08666": ["Motyw ", ["theme"]],
   "fc81bc22e1922b68": ["Wygląd ", ["mode"]],
-  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne."
+  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne.",
+  "860dbe51b017b685": "Gość dołączył",
+  "bd7f5c533eac08c3": "Dev Tunnels",
+  "6dd4bd2b15d1c61c": "Kod gościa",
+  "cdfddbd569b59475": "Na hoście wymagane jest służbowe konto Microsoft. Tylko osoby z Twojej organizacji mogą poprosić o dostęp. Zatwierdzasz jedną przeglądarkę.",
+  "4e0f08c096b38a94": "Zatwierdzono. Poproś gościa o kontynuowanie.",
+  "287a4ed37b175ba7": "Poproś gościa o kod przez zaufany kanał. Wpisz go tutaj, aby zatwierdzić przeglądarkę.",
+  "562b74e5e87c1322": "Sprawdź kod z gościem. Prośba mogła wygasnąć."
 }
