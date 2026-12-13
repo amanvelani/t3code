@@ -51,7 +51,7 @@
   "2a1bb6d6e945a5e9": "Kopiera detaljer",
   "36376190a4b2e0fa": "Avsluta",
   "8ac85f6f6b935f15": "Servern skrev ingen utdata.",
-  "1b72f23fba113a64": "Den här versionen av T3 Code stöder inte databasens migreringshistorik. Använd den version som senast skrev till databasen eller installera en kompatibel uppdatering.",
+  "323b9132c873ba62": "Den här versionen av D3 stöder inte databasens migreringshistorik. Använd den version som senast skrev till databasen eller installera en kompatibel uppdatering.",
   "4f12f349194f1c68": "WSL-backend är fortfarande inte tillgänglig",
   "8c36b4801ac53064": "D3 använder Windows-backend för den här starten och försöker med WSL igen nästa gång appen startar.",
   "1d2cdba7f33a334f": "WSL-backend kunde inte starta",

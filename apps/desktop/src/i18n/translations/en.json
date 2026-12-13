@@ -46,7 +46,7 @@
   "2a1bb6d6e945a5e9": "Copy details",
   "36376190a4b2e0fa": "Quit",
   "8ac85f6f6b935f15": "The server wrote no output.",
-  "1b72f23fba113a64": "This version of T3 Code does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update.",
+  "323b9132c873ba62": "This version of D3 does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update.",
   "4f12f349194f1c68": "WSL backend is still unavailable",
   "8c36b4801ac53064": "D3 will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",

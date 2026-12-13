@@ -333,7 +333,7 @@ describe("browser trace export", () => {
     }
   });
 
-  it.effect("keeps the collector URL's credentials out of the failed-export log", () =>
+  it.effect("never contacts a configured browser trace collector or logs its credentials", () =>
     Effect.gen(function* () {
       const otlpTracesUrl =
         "https://user:url-password@collector.example/v1/traces?auth=query-secret";
@@ -373,9 +373,9 @@ describe("browser trace export", () => {
       );
 
       expect(response.status).toBe(204);
-      expect(requestedUrls).toEqual([otlpTracesUrl]);
+      expect(requestedUrls).toEqual([]);
       const logged = logs.join("\n");
-      expect(logged).toContain("Failed to export browser OTLP traces");
+      expect(logged).not.toContain("Failed to export browser OTLP traces");
       expect(logged).not.toContain("url-password");
       expect(logged).not.toContain("query-secret");
     }).pipe(

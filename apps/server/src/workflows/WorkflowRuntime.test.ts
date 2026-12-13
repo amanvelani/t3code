@@ -59,7 +59,7 @@ const setup = Effect.fn("setup")(function* (
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-workflow-defs-" });
-  const directory = path.join(home, "workflows");
+  const directory = path.join(yield* fileSystem.realPath(home), "workflows");
   const at = (name: string) => path.join(directory, name);
   yield* fileSystem.makeDirectory(directory);
   yield* fileSystem.writeFileString(at("hold.ts"), hold);
