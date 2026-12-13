@@ -13,6 +13,7 @@ import { extractOpenCodeElicitationForm } from "./opencodeAcp.ts";
 import { extractAcpSubagentSessionEvent } from "./subagentSessions.ts";
 import {
   copilotClientCapabilitiesMeta,
+  copilotSteering,
   extractCopilotSubagentUpdate,
   isCopilotAgent,
   isCopilotLostSessionError,
@@ -261,11 +262,16 @@ export const makeAcpRegistryAdapterV2 = Effect.fn("makeAcpRegistryAdapterV2")(fu
     copilotRouting !== undefined || prefersHttpMcpTransport(options.settings);
   const flavor: AcpAdapterV2Flavor = {
     driver: ACP_REGISTRY_PROVIDER,
-    // Cancelling a Copilot prompt also kills the background agents it started.
+    // Older Copilot versions cancel background agents on interrupt.
+    ...(isCopilot ? { steering: copilotSteering } : {}),
     capabilities: isCopilot
       ? {
           ...AcpProviderCapabilitiesV2,
-          turns: { ...AcpProviderCapabilitiesV2.turns, supportsSteeringByInterruptRestart: false },
+          turns: {
+            ...AcpProviderCapabilitiesV2.turns,
+            supportsSteeringByInterruptRestart: false,
+            activeSteeringAcceptsAttachments: false,
+          },
         }
       : AcpProviderCapabilitiesV2,
     customModels: readCustomModelEntries(options.settings.customModels).map((entry) => entry.slug),

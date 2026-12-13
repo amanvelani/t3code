@@ -1336,6 +1336,93 @@ describe("AcpRegistryAdapterV2", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
+  it.effect.each(["injected", "promptRequired", "unsupported"] as const)(
+    "negotiates Copilot steering without replacing the running prompt (%s)",
+    (outcome) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const supported = outcome !== "unsupported";
+          const session = yield* openClaudeReplaySession(
+            [
+              claudeFrames.open[0],
+              {
+                type: "emit_inbound",
+                frame: {
+                  kind: "response",
+                  method: "initialize",
+                  result: {
+                    protocolVersion: 1,
+                    agentCapabilities: {},
+                    authMethods: [],
+                    ...(supported ? { _meta: { steering: { supported: true } } } : {}),
+                  },
+                },
+              },
+              claudeFrames.open[2],
+              claudeFrames.open[3],
+              claudeFrames.prompt(1)[0],
+              claudeMarker("running"),
+              ...(supported
+                ? [
+                    {
+                      type: "expect_outbound",
+                      frame: {
+                        kind: "request",
+                        method: "_session/steering",
+                        params: {
+                          sessionId: CLAUDE_ROOT_SESSION,
+                          prompt: [{ type: "text", text: "redirect" }],
+                        },
+                      },
+                    },
+                    {
+                      type: "emit_inbound",
+                      frame: { kind: "response", method: "_session/steering", result: { outcome } },
+                    },
+                  ]
+                : []),
+              {
+                type: "emit_inbound",
+                frame: {
+                  kind: "response",
+                  method: "session/prompt",
+                  result: { stopReason: "end_turn" },
+                },
+              },
+            ],
+            undefined,
+            false,
+            outcome === "injected"
+              ? "github-copilot-cli"
+              : { source: "local", commandPath: "C:\\tools\\copilot.cmd" },
+          );
+          const { runtime } = session;
+          const turns = runtime.providerSession.capabilities.turns;
+          assert.equal(turns.supportsActiveSteering, supported);
+          assert.isFalse(turns.supportsSteeringByInterruptRestart);
+          const input = session.turnInput(1);
+          yield* runtime.startTurn(input);
+          const running = (yield* session.throughMarker("running")).findLast(
+            (event) => event.type === "provider_turn.updated",
+          );
+          if (running?.type !== "provider_turn.updated") throw new Error("Missing active turn");
+          if (supported) {
+            const steer = runtime.steerTurn({
+              threadId: input.threadId,
+              runId: input.runId,
+              providerThread: session.providerThread,
+              providerTurnId: running.providerTurn.id,
+              message: { ...session.turnInput(2).message, text: "redirect" },
+            });
+            if (outcome === "promptRequired") {
+              assert.equal((yield* Effect.flip(steer))._tag, "ProviderAdapterSteerDeclinedError");
+            } else yield* steer;
+          }
+          assert.equal((yield* session.terminal).status, "completed");
+        }),
+      ).pipe(Effect.provide(layerTest)),
+  );
+
   // regression: #26695 cancelling a Copilot prompt kills its background agents
   it.effect("never steers Copilot by cancelling its prompt", () =>
     Effect.gen(function* () {

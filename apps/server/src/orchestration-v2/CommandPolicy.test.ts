@@ -210,6 +210,35 @@ it("queues a steer for a provider that cannot steer either way", () => {
   );
 });
 
+it("queues attachments when a text-only steer cannot fall back to restart", () => {
+  const projection = dispatchProjection({
+    ...baseCapabilities,
+    turns: {
+      ...baseCapabilities.turns,
+      supportsActiveSteering: true,
+      activeSteeringAcceptsAttachments: false,
+      supportsSteeringByInterruptRestart: false,
+      supportsQueuedMessages: true,
+    },
+  });
+  const message = {
+    dispatchMode: { type: "start_immediately" },
+    deliveryIntent: "auto",
+    text: "Review this",
+    attachments: [],
+  } as const;
+  assert.equal(CommandPolicy.resolveMessageDispatch(projection, message).type, "steer_active");
+  assert.equal(
+    CommandPolicy.resolveMessageDispatch(projection, {
+      ...message,
+      attachments: [
+        { type: "image", id: "shot", name: "shot.png", mimeType: "image/png", sizeBytes: 8 },
+      ],
+    }).type,
+    "queue_after_active",
+  );
+});
+
 // regression: #32606 a slash command steered into a running turn replaced the task
 it.each([
   ["/compact", { type: "queue_after_active" }],

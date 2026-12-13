@@ -5,6 +5,7 @@ import * as AcpErrors from "effect-acp/errors";
 import type { AcpToolCallState } from "@t3tools/provider-acp/server/runtimeModel";
 import type {
   AcpAdapterV2ExtensionContext,
+  AcpAdapterV2Flavor,
   AcpAdapterV2SubagentUpdate,
 } from "@t3tools/provider-acp/server/adapter";
 import type { AcpRegistrySettings } from "../settings.ts";
@@ -28,6 +29,34 @@ export const copilotClientCapabilitiesMeta = {
       "tool.execution_start",
     ],
   },
+};
+
+const supportsSteering = Schema.is(
+  Schema.Struct({ steering: Schema.Struct({ supported: Schema.Literal(true) }) }),
+);
+const needsPrompt = Schema.is(Schema.Struct({ outcome: Schema.Literal("promptRequired") }));
+const isInjected = Schema.is(Schema.Struct({ outcome: Schema.Literal("injected") }));
+
+// A second session/prompt replaces the running turn. Only this extension injects into it.
+export const copilotSteering: NonNullable<AcpAdapterV2Flavor["steering"]> = {
+  supported: (initialize) => supportsSteering(initialize._meta),
+  send: Effect.fn("CopilotAcp.steer")(function* (runtime, sessionId, text) {
+    const method = "_session/steering";
+    const result = yield* runtime.request(method, {
+      sessionId,
+      prompt: [{ type: "text", text }],
+    });
+    if (needsPrompt(result)) return null;
+    if (!isInjected(result)) {
+      return yield* new AcpErrors.AcpRequestError({
+        method,
+        code: -32603,
+        errorMessage: "Copilot did not inject the message into the running turn.",
+        data: result,
+      });
+    }
+    return undefined;
+  }),
 };
 
 /** Local installs launch the `copilot` binary directly with no registry id. */

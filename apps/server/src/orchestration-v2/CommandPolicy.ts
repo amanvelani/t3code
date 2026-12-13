@@ -113,6 +113,7 @@ export function resolveMessageDispatch(
     projection,
     message.dispatchMode,
     message.deliveryIntent,
+    message.attachments.length > 0,
   );
   // A provider runs a steered command in place of the turn's task, so commands wait.
   return mode.type === "steer_active" && isSlashCommand(message)
@@ -125,6 +126,7 @@ export function resolveMessageDispatchIntent(
   projection: OrchestrationV2ThreadProjection,
   requestedMode: MessageDispatchMode,
   deliveryIntent?: "auto" | "steer" | "restart",
+  hasAttachments = false,
 ): MessageDispatchMode {
   const mode = resolveDeliveryIntent(projection, requestedMode, deliveryIntent);
   if (mode.type !== "steer_active") return mode;
@@ -139,7 +141,10 @@ export function resolveMessageDispatchIntent(
     target === undefined || !isActiveRun(target)
       ? undefined
       : providerTurnCapabilities(projection, target);
-  return turns !== undefined && !turns.supportsActiveSteering && providerSwitchWaitsForTurn(turns)
+  return turns !== undefined &&
+    (!turns.supportsActiveSteering ||
+      (hasAttachments && turns.activeSteeringAcceptsAttachments === false)) &&
+    providerSwitchWaitsForTurn(turns)
     ? { type: "queue_after_active" }
     : mode;
 }
