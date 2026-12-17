@@ -14,14 +14,16 @@ export const fetchRemoteEnvironmentDescriptor = Effect.fn(
 )(function* (input: {
   readonly httpBaseUrl: string;
   readonly timeoutMs?: number | undefined;
+  readonly hedge?: boolean;
   readonly tunnelToken?: string | undefined;
 }) {
   const client = yield* makeEnvironmentHttpApiGroupClient(input.httpBaseUrl, "metadata", {
     tunnelToken: input.tunnelToken,
   });
+  const request = client.descriptor();
   return yield* executeEnvironmentHttpRequest(
     environmentEndpointUrl(input.httpBaseUrl, "/.well-known/t3/environment"),
     input.timeoutMs ?? DEFAULT_REMOTE_REQUEST_TIMEOUT_MS,
-    hedgeIdempotentRequest(client.descriptor()),
+    input.hedge === false ? request : hedgeIdempotentRequest(request),
   );
 });

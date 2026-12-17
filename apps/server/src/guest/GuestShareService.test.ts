@@ -40,12 +40,11 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as GuestShareService from "./GuestShareService.ts";
 
 import * as DocumentText from "../provider/DocumentText.ts";
-import { hostname, instanceId, layerTest, makeTestLayer } from "./GuestShareService.testkit.ts";
+import { instanceId, layerTest, makeLayerTest } from "./GuestShareService.testkit.ts";
 
 const threadId = ThreadId.make("thread:guest-share-service");
 
 const shareThreadFor = Effect.fn(function* (threadId: ThreadId) {
-  yield* Ref.set(hostname, "env.t3.test");
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   yield* orchestrator.dispatch({
     type: "thread.create",
@@ -184,23 +183,26 @@ it.effect("redeems only a short invite whose signature and share id are both cur
 
 it.effect("closes an open guest stream when T3 Connect stops serving the link's host", () =>
   Effect.gen(function* () {
-    const { guestShares, credential } = yield* shareThread;
-    const { token: session } = yield* guestShares.redeem({ credential, name: "Sam" });
-    const collecting = yield* Stream.runCollect(yield* guestShares.stream(session)).pipe(
-      Effect.forkChild,
-    );
-    yield* Ref.set(hostname, null);
-    yield* TestClock.adjust("30 seconds");
-    // No `ended`: the browser reconnects, and the host check refuses it while Connect is gone.
-    const received = Array.from(yield* Fiber.join(collecting));
-    assert.deepEqual(
-      received.map((event) => (event.type === "thread" ? event.item.kind : event.type)),
-      ["view", "snapshot"],
-    );
-    assert.isTrue(Exit.isFailure(yield* Effect.exit(guestShares.stream(session))));
-    yield* Ref.set(hostname, "env.t3.test");
-    assert.isTrue(Exit.isSuccess(yield* Effect.exit(guestShares.stream(session))));
-  }).pipe(Effect.provide(layerTest)),
+    const hostname = yield* Ref.make<string | null>("env.t3.test");
+    yield* Effect.gen(function* () {
+      const { guestShares, credential } = yield* shareThread;
+      const { token: session } = yield* guestShares.redeem({ credential, name: "Sam" });
+      const collecting = yield* Stream.runCollect(yield* guestShares.stream(session)).pipe(
+        Effect.forkChild,
+      );
+      yield* Ref.set(hostname, null);
+      yield* TestClock.adjust("30 seconds");
+      // No `ended`: the browser reconnects, and the host check refuses it while Connect is gone.
+      const received = Array.from(yield* Fiber.join(collecting));
+      assert.deepEqual(
+        received.map((event) => (event.type === "thread" ? event.item.kind : event.type)),
+        ["view", "snapshot"],
+      );
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(guestShares.stream(session))));
+      yield* Ref.set(hostname, "env.t3.test");
+      assert.isTrue(Exit.isSuccess(yield* Effect.exit(guestShares.stream(session))));
+    }).pipe(Effect.provide(makeLayerTest(Ref.get(hostname))));
+  }),
 );
 
 it.effect("refuses new links and every guest request while the beta is off", () =>
@@ -793,7 +795,7 @@ it.effect("sends a guest's files as the guest's message and keeps them the guest
 
 it.effect("serves the shared thread's files to its guest, never another thread's", () =>
   Effect.gen(function* () {
-    const { orchestrator, guestShares, session, shareId } = yield* joinedGuest;
+    const { orchestrator, guestShares, session } = yield* joinedGuest;
     // Another thread's guest attaches a file.
     const other = yield* shareThreadFor(ThreadId.make("thread:other-share"));
     const otherGuest = yield* guestShares.redeem({ credential: other.credential, name: "Eve" });
@@ -853,7 +855,6 @@ it.effect("serves the shared thread's files to its guest, never another thread's
       )).reason,
       "stale_page",
     );
-    assert.isDefined(shareId);
   }).pipe(Effect.scoped, Effect.provide(layerTest)),
 );
 
@@ -1266,7 +1267,8 @@ it.effect("binds a Dev Tunnel to one share and releases its listener when replac
   Effect.gen(function* () {
     const released = yield* Deferred.make<void>();
     const invite = yield* Deferred.make<string>();
-    const layer = makeTestLayer({
+    const hostname = yield* Ref.make<string | null>("env.t3.test");
+    const layer = makeLayerTest(Ref.get(hostname), {
       start: (_service, _id, credential) =>
         Effect.gen(function* () {
           yield* Deferred.succeed(invite, credential);

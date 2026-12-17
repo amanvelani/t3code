@@ -1,8 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 import { EnvironmentId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
+import { makeInMemoryStorage } from "../../testkit/FakePlatform.ts";
 import { BearerConnectionCredential } from "./catalog.ts";
 import * as CredentialStore from "./credentialStore.ts";
 import { BearerConnectionTarget, type PreparedConnection } from "./model.ts";
@@ -24,10 +26,15 @@ const prepared: PreparedConnection = {
   tunnelToken: token,
 };
 const other = new BearerConnectionCredential({ token: "t3-b", tunnelToken: "tunnel-b" });
-const store = CredentialStore.layerMemory([
-  [target.connectionId, new BearerConnectionCredential({ token: "t3-a", tunnelToken: token })],
-  ["machine-b-tunnel", other],
-]);
+const store = Layer.suspend(() => {
+  const storage = makeInMemoryStorage();
+  storage.credentials.set(
+    target.connectionId,
+    new BearerConnectionCredential({ token: "t3-a", tunnelToken: token }),
+  );
+  storage.credentials.set("machine-b-tunnel", other);
+  return storage.makeLayer();
+});
 const renewed = { token: "renewed-a", expiresAtEpochMs: 86_400_000 };
 
 describe("Dev Tunnel credential renewal", () => {

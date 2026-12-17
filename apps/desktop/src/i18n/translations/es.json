@@ -29,18 +29,8 @@
     " está disponible. Puede incluir una corrección."
   ],
   "72dea87608e4858d": ["Actualizar a ", ["version"]],
-  "1543ceb9a1f329d7": [
-    "Descargando ",
-    ["version"],
-    ". D3 se reiniciará cuando termine la descarga."
-  ],
-  "cf6f5cc8e3a2a152": [
-    "Descargando ",
-    ["version"],
-    " (",
-    ["percent"],
-    " %). D3 se reiniciará cuando termine la descarga."
-  ],
+  "6c20f0e321c37953": ["Descargando ", ["version"], "."],
+  "c94fd55a1205c79a": ["Descargando ", ["version"], " (", ["percent"], " %)."],
   "542df728e6d87def": "Busca actualizaciones en la página de versiones.",
   "c53bda742e62e95f": "Abrir versiones",
   "af55ca801ac2fb34": "La política gestionada de tu organización impidió que D3 se iniciara. Envía los detalles de abajo a tu administrador de TI.",
@@ -61,21 +51,30 @@
   "1d2cdba7f33a334f": "No se pudo iniciar el backend de WSL",
   "6bb538542e926cf5": "Se usa el backend de Windows para que D3 pueda abrirse. Vuelve a activar el backend de WSL en Ajustes > Compartir y acceso cuando la distro de WSL esté arreglada.",
   "70c9c4be5a217e16": "Otro servidor de D3, como el servicio en segundo plano, está usando este directorio de datos, o hay configurado un servicio en segundo plano antiguo para él. Detén ese servidor o prueba `t3 update`. Si el lanzador antiguo no puede actualizarse, ejecuta `t3 service uninstall` y, si quieres, reinstálalo con `t3 service install` desde una CLI actual. Usa `npx t3@latest` si falta `t3` o está desactualizado, y pasa `--base-dir` con el directorio de T3 del servicio a cada comando. Después vuelve a abrir D3. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución.",
-  "456c2256f1cb0f7f": [
+  "b04670cfa4aee9fd": [
+    "Otro servidor de D3, como el servicio en segundo plano, está usando este directorio de datos, o hay configurado un servicio en segundo plano antiguo para él. Detén ese servidor o prueba `t3 update`. Si el lanzador antiguo no puede actualizarse, ejecuta `t3 service uninstall` y, si quieres, reinstálalo con `t3 service install` desde una CLI actual. Usa `npx t3@latest` si falta `t3` o está desactualizado, y pasa `",
+    ["flag"],
+    "` a cada comando. Después vuelve a abrir D3. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+  ],
+  "c5ab03ed0d0bb290": [
     "El servicio en segundo plano de D3 está usando este directorio de T3 (PID ",
     ["pid"],
     ", puerto ",
     ["port"],
     ", versión ",
     ["version"],
-    "). Detenlo con `t3 service uninstall`, pasando `--base-dir` con este directorio de T3, y vuelve a abrir D3. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+    "). Detenlo con `",
+    ["command"],
+    "` y vuelve a abrir D3. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
   ],
-  "c3e1b0acc33a0aa8": [
+  "1b5983c521828aad": [
     "El servicio en segundo plano de D3 está usando este directorio de T3 (PID ",
     ["pid"],
     ", puerto ",
     ["port"],
-    "). Detenlo con `t3 service uninstall`, pasando `--base-dir` con este directorio de T3, y vuelve a abrir D3. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+    "). Detenlo con `",
+    ["command"],
+    "` y vuelve a abrir D3. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
   ],
   "afe599283367ea87": [
     "Otro servidor de D3 (por ejemplo, `t3 serve` o uno iniciado por SSH) está usando este directorio de T3 (PID ",
@@ -133,24 +132,28 @@
   "5fc83e63e028cfed": "Vista previa del navegador",
   "9a977b37cce7d9ea": "Llave de acceso sin nombre",
   "8cfcc2b2943aae3e": "Elige una llave de acceso",
+  "1cf3eda3c00343a1": "Si extrajiste una AppImage, cambia el acceso directo para que abra la AppImage original o instala el paquete .deb en Ubuntu o Debian. Si usaste un gestor de paquetes, actualiza desde él.",
   "936b24e87270b744": "Nightly",
   "e0b83984bb26f730": "Estable",
-  "401d077e95c45668": "¡Estás al día!",
-  "cb9c8cd453683aaa": ["D3 ", ["version"], " es la versión más reciente disponible."],
-  "bc180ba81f137d59": "Actualización disponible",
-  "84c631332b35229c": "Hay una nueva versión de D3 disponible.",
-  "1efb9bf14f32b45e": ["D3 ", ["version"], " está disponible."],
-  "21368fbd84d21abb": ["Estás usando D3 ", ["version"], "."],
-  "716c7a6c7bba40ad": "Descargar",
-  "e821adbeb7085e2f": "Más tarde",
-  "6b1b0f96f8c91702": "Descargando actualización",
-  "e18bc94f21e65f30": "Ya se está descargando una nueva versión de D3.",
-  "609b15badf8ed98e": ["Ya se está descargando D3 ", ["version"], "."],
   "e53efea34895f488": "Actualización lista",
   "8c71ba28814ab833": "Una nueva versión de D3 está lista para instalarse.",
   "28ebf12a335f934c": ["D3 ", ["version"], " está listo para instalarse."],
   "bc42bd8eb54482db": "D3 se reiniciará para instalarla. Las tareas en ejecución se interrumpirán.",
   "2a756fa33474e953": "Reiniciar",
+  "e821adbeb7085e2f": "Más tarde",
+  "401d077e95c45668": "¡Estás al día!",
+  "cb9c8cd453683aaa": ["D3 ", ["version"], " es la versión más reciente disponible."],
+  "c38ec1ad5100c82e": "Se requiere una actualización manual",
+  "1efb9bf14f32b45e": ["D3 ", ["version"], " está disponible."],
+  "50423d47fe8e463f": "Esta copia no puede instalar actualizaciones. Ejecuta la AppImage directamente o instala el paquete .deb en Ubuntu o Debian.",
+  "9836bb67559ddebc": "Abrir descargas",
+  "bc180ba81f137d59": "Actualización disponible",
+  "84c631332b35229c": "Hay una nueva versión de D3 disponible.",
+  "21368fbd84d21abb": ["Estás usando D3 ", ["version"], "."],
+  "716c7a6c7bba40ad": "Descargar",
+  "6b1b0f96f8c91702": "Descargando actualización",
+  "e18bc94f21e65f30": "Ya se está descargando una nueva versión de D3.",
+  "609b15badf8ed98e": ["Ya se está descargando D3 ", ["version"], "."],
   "ff98238d55935e08": "Error al buscar actualizaciones",
   "fd5639b545281ae6": "No se pudo buscar actualizaciones.",
   "e370358afa225f8f": [

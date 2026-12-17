@@ -5,20 +5,22 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Ref from "effect/Ref";
+import * as Stream from "effect/Stream";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
 import { resolveAttachmentPathById } from "../attachmentStore.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CloudManagedEndpointRuntime } from "../cloud/ManagedEndpointRuntime.ts";
 import * as ServerConfig from "../config.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
-import { CodexProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilities } from "../orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as CommandOutputHub from "../orchestration-v2/CommandOutputHub.ts";
 import * as EffectOutbox from "../orchestration-v2/EffectOutbox.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ResourceCleanupService from "../orchestration-v2/ResourceCleanupService.ts";
-import * as ProviderReplayHarness from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
+import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
+import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as DocumentText from "../provider/DocumentText.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -29,10 +31,10 @@ const instanceId = ProviderInstanceId.make("codex");
 const adapter = {
   instanceId,
   driver: ProviderDriverKind.make("codex"),
-  getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+  getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
   openSession: () => Effect.die("No provider process needed for guest shares"),
-} as ProviderAdapter.ProviderAdapterV2["Service"];
+} satisfies ProviderAdapter.ProviderAdapter["Service"];
 const layerDatabase = SqlitePersistence.layerMemory;
 const layerOrchestration = Layer.mergeAll(
   layerDatabase,
@@ -45,20 +47,27 @@ const layerOrchestration = Layer.mergeAll(
   ),
 );
 
-// The Connect hostname the fake tunnel reports. Tests set it to null to simulate an unlink.
-const hostname = Ref.makeUnsafe<string | null>("env.t3.test");
-const layerConnect = Layer.mock(CloudManagedEndpointRuntime)({
-  inspectConnector: Effect.map(Ref.get(hostname), (value) => ({
-    pid: 1,
-    readyConnections: 1,
-    hostname: value,
-    origin: null,
-    protocol: "http2",
-  })),
-});
-const layerProviders = Layer.mock(ProviderRegistry.ProviderRegistry)({
-  getProviders: Effect.succeed([]),
-});
+const layerConnect = (getHostname: Effect.Effect<string | null>) =>
+  Layer.succeed(
+    CloudManagedEndpointRuntime,
+    CloudManagedEndpointRuntime.of({
+      applyConfig: () => Effect.succeed({ status: "disabled" }),
+      inspectConnector: Effect.map(getHostname, (value) => ({
+        pid: 1,
+        readyConnections: 1,
+        hostname: value,
+        origin: null,
+        protocol: "http2",
+      })),
+      readinessChanged: Stream.empty,
+      recoveryRequests: Stream.empty,
+      requestRecovery: () => Effect.void,
+      restartConnector: () => Effect.succeed(false),
+      tunnelConnected: Stream.empty,
+      withLinkStateLock: (effect) => effect,
+    }),
+  );
+const layerProviders = ProviderRegistry.layerEmpty;
 const layerConfig = ServerConfig.layerTest(process.cwd(), { prefix: "t3-guest-share-" });
 // The real cleanup also closes terminals, previews and devices; these tests only need the files gone.
 const layerCleanup = Layer.effect(
@@ -86,12 +95,22 @@ const layerCleanup = Layer.effect(
   Layer.provide(layerConfig),
   Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
 );
-const layerAnalytics = Layer.succeed(AnalyticsService.AnalyticsService)({
-  record: () => Effect.succeed(false),
-  flush: Effect.void,
-  recordOwners: () => Effect.void,
-});
-const makeTestLayer = (tunnel: GuestShareService.GuestTunnelProvider["Service"]) =>
+const layerAnalytics = AnalyticsService.layer.pipe(
+  Layer.provide(
+    ManagedPolicy.layerTest({
+      schemaVersion: 1,
+      organization: "Test",
+      limits: { telemetry: false },
+    }),
+  ),
+  Layer.provide(FetchHttpClient.layer),
+);
+const makeLayerTest = (
+  getHostname: Effect.Effect<string | null> = Effect.succeed("env.t3.test"),
+  tunnel: GuestShareService.GuestTunnelProvider["Service"] = {
+    start: () => Effect.die("Unexpected guest tunnel"),
+  },
+) =>
   GuestShareService.layer.pipe(
     Layer.provide(Layer.succeed(GuestShareService.GuestTunnelProvider)(tunnel)),
     Layer.provideMerge(
@@ -101,13 +120,13 @@ const makeTestLayer = (tunnel: GuestShareService.GuestTunnelProvider["Service"])
     ),
     Layer.provide(layerProviders),
     Layer.provideMerge(ServerSettings.layerTest({ guestSharingEnabled: true })),
-    Layer.provide(layerConnect),
-    Layer.provideMerge(layerAnalytics),
+    Layer.provide(layerConnect(getHostname)),
+    Layer.provide(layerAnalytics),
     Layer.provide(ServerSecretStore.layer),
     Layer.provide(DocumentText.layer),
     Layer.provideMerge(layerConfig),
     Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   );
+const layerTest = makeLayerTest();
 
-const layerTest = makeTestLayer({ start: () => Effect.die("Unexpected guest tunnel") });
-export { makeTestLayer, hostname, instanceId, layerTest };
+export { makeLayerTest, instanceId, layerTest };

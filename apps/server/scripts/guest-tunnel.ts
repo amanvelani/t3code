@@ -10,7 +10,7 @@ import { Command, Flag } from "effect/cli";
 
 import { HttpRouter, HttpServer } from "effect/http";
 import { ServerConfig, resolveStaticDir } from "../src/config.ts";
-import { hostname, instanceId, layerTest } from "../src/guest/GuestShareService.testkit.ts";
+import { instanceId, makeLayerTest } from "../src/guest/GuestShareService.testkit.ts";
 import { GuestShareService } from "../src/guest/GuestShareService.ts";
 
 import { OrchestratorV2 } from "../src/orchestration-v2/Orchestrator.ts";
@@ -24,7 +24,10 @@ class DemoError extends Schema.TaggedError<DemoError, { readonly brand: unique s
 ) {}
 const demoError = (message: string) => new DemoError({ message });
 
-const runDemo = Effect.fn("GuestDemo.run")(function* (tenant: boolean) {
+const runDemo = Effect.fn("GuestDemo.run")(function* (
+  tenant: boolean,
+  hostname: Ref.Ref<string | null>,
+) {
   const terminal = yield* Terminal.Terminal;
   const server = yield* HttpServer.HttpServer;
   if (server.address._tag !== "InetAddressV4") return yield* demoError("Expected TCP");
@@ -101,16 +104,19 @@ const command = Command.make(
   "guest-tunnel",
   { tenant: Flag.Boolean("tenant").pipe(Flag.withDefault(false)) },
   ({ tenant }) =>
-    runDemo(tenant).pipe(
-      Effect.scoped,
-      Effect.provide(
-        Layer.mergeAll(
-          layerTest,
-          NodeHttpServer.layerTest,
-          ProcessRunner.layer.pipe(Layer.provide(NodeServices.layer)),
+    Effect.gen(function* () {
+      const hostname = yield* Ref.make<string | null>(null);
+      return yield* runDemo(tenant, hostname).pipe(
+        Effect.scoped,
+        Effect.provide(
+          Layer.mergeAll(
+            makeLayerTest(Ref.get(hostname)),
+            NodeHttpServer.layerTest,
+            ProcessRunner.layer.pipe(Layer.provide(NodeServices.layer)),
+          ),
         ),
-      ),
-    ),
+      );
+    }),
 );
 if (import.meta.main)
   Command.run(command, { version: "0.1.0" }).pipe(

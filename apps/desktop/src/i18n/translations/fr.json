@@ -29,18 +29,8 @@
     " est disponible. Elle peut contenir un correctif."
   ],
   "72dea87608e4858d": ["Mettre à jour vers ", ["version"]],
-  "1543ceb9a1f329d7": [
-    "Téléchargement de ",
-    ["version"],
-    ". D3 redémarrera une fois le téléchargement terminé."
-  ],
-  "cf6f5cc8e3a2a152": [
-    "Téléchargement de ",
-    ["version"],
-    " (",
-    ["percent"],
-    " %). D3 redémarrera une fois le téléchargement terminé."
-  ],
+  "6c20f0e321c37953": ["Téléchargement de ", ["version"], "."],
+  "c94fd55a1205c79a": ["Téléchargement de ", ["version"], " (", ["percent"], " %)."],
   "542df728e6d87def": "Consultez la page des versions pour trouver une mise à jour.",
   "c53bda742e62e95f": "Ouvrir les versions",
   "af55ca801ac2fb34": "La politique gérée de votre organisation a empêché D3 de démarrer. Envoyez les détails ci-dessous à votre administrateur informatique.",
@@ -61,21 +51,30 @@
   "1d2cdba7f33a334f": "Le backend WSL n’a pas pu démarrer",
   "6bb538542e926cf5": "Retour au backend Windows pour que D3 puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Partage et accès une fois la distribution WSL réparée.",
   "70c9c4be5a217e16": "Un autre serveur D3, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `t3 update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `t3 service uninstall` puis, si besoin, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `--base-dir` avec le home T3 du service à chaque commande. Rouvrez ensuite D3. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution.",
-  "456c2256f1cb0f7f": [
+  "b04670cfa4aee9fd": [
+    "Un autre serveur D3, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `t3 update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `t3 service uninstall` puis, si besoin, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `",
+    ["flag"],
+    "` à chaque commande. Rouvrez ensuite D3. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+  ],
+  "c5ab03ed0d0bb290": [
     "Le service en arrière-plan de D3 utilise ce home T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Arrêtez-le avec `t3 service uninstall` en passant `--base-dir` avec ce home T3, puis rouvrez D3. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Arrêtez-le avec `",
+    ["command"],
+    "`, puis rouvrez D3. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "c3e1b0acc33a0aa8": [
+  "1b5983c521828aad": [
     "Le service en arrière-plan de D3 utilise ce home T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Arrêtez-le avec `t3 service uninstall` en passant `--base-dir` avec ce home T3, puis rouvrez D3. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Arrêtez-le avec `",
+    ["command"],
+    "`, puis rouvrez D3. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
   "afe599283367ea87": [
     "Un autre serveur D3 (par exemple `t3 serve`, ou un serveur démarré via SSH) utilise ce home T3 (PID ",
@@ -136,24 +135,28 @@
   "5fc83e63e028cfed": "Aperçu du navigateur",
   "9a977b37cce7d9ea": "Clé d’accès sans nom",
   "8cfcc2b2943aae3e": "Choisir une clé d’accès",
+  "1cf3eda3c00343a1": "Si vous avez extrait une AppImage, faites pointer votre raccourci vers le fichier AppImage d’origine ou installez le paquet .deb sous Ubuntu ou Debian. Si vous avez utilisé un gestionnaire de paquets, passez par celui-ci pour les mises à jour.",
   "936b24e87270b744": "Nightly",
   "e0b83984bb26f730": "Stable",
-  "401d077e95c45668": "Vous êtes à jour !",
-  "cb9c8cd453683aaa": ["D3 ", ["version"], " est actuellement la version la plus récente."],
-  "bc180ba81f137d59": "Mise à jour disponible",
-  "84c631332b35229c": "Une nouvelle version de D3 est disponible.",
-  "1efb9bf14f32b45e": ["D3 ", ["version"], " est disponible."],
-  "21368fbd84d21abb": ["Vous utilisez D3 ", ["version"], "."],
-  "716c7a6c7bba40ad": "Télécharger",
-  "e821adbeb7085e2f": "Plus tard",
-  "6b1b0f96f8c91702": "Téléchargement de la mise à jour",
-  "e18bc94f21e65f30": "Une nouvelle version de D3 est déjà en cours de téléchargement.",
-  "609b15badf8ed98e": ["D3 ", ["version"], " est déjà en cours de téléchargement."],
   "e53efea34895f488": "Mise à jour prête",
   "8c71ba28814ab833": "Une nouvelle version de D3 est prête à être installée.",
   "28ebf12a335f934c": ["D3 ", ["version"], " est prêt à être installé."],
   "bc42bd8eb54482db": "D3 va redémarrer pour l’installer. Les tâches en cours seront interrompues.",
   "2a756fa33474e953": "Redémarrer",
+  "e821adbeb7085e2f": "Plus tard",
+  "401d077e95c45668": "Vous êtes à jour !",
+  "cb9c8cd453683aaa": ["D3 ", ["version"], " est actuellement la version la plus récente."],
+  "c38ec1ad5100c82e": "Mise à jour manuelle requise",
+  "1efb9bf14f32b45e": ["D3 ", ["version"], " est disponible."],
+  "50423d47fe8e463f": "Cette copie ne peut pas installer les mises à jour. Lancez directement l’AppImage ou installez le paquet .deb sous Ubuntu ou Debian.",
+  "9836bb67559ddebc": "Voir les téléchargements",
+  "bc180ba81f137d59": "Mise à jour disponible",
+  "84c631332b35229c": "Une nouvelle version de D3 est disponible.",
+  "21368fbd84d21abb": ["Vous utilisez D3 ", ["version"], "."],
+  "716c7a6c7bba40ad": "Télécharger",
+  "6b1b0f96f8c91702": "Téléchargement de la mise à jour",
+  "e18bc94f21e65f30": "Une nouvelle version de D3 est déjà en cours de téléchargement.",
+  "609b15badf8ed98e": ["D3 ", ["version"], " est déjà en cours de téléchargement."],
   "ff98238d55935e08": "Échec de la recherche de mises à jour",
   "fd5639b545281ae6": "Impossible de rechercher des mises à jour.",
   "e370358afa225f8f": [

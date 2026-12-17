@@ -190,7 +190,7 @@ const readCapped = <E>(stream: Stream.Stream<Uint8Array, E>, maxBytes: number) =
 const hasNoBody = (request: HttpServerRequest.HttpServerRequest) =>
   request.source instanceof Request && request.source.body === null;
 
-const make = Effect.gen(function* () {
+const make = Effect.fnUntraced(function* (networkTelemetryEnabled: boolean) {
   const settings = yield* MobileTelemetrySettings;
   const rateLimiter = yield* MobileTelemetryRateLimiter;
   const sourceMaps = yield* SourceMaps;
@@ -257,7 +257,7 @@ const make = Effect.gen(function* () {
       signal,
     }: { readonly projectId: string; readonly signal: RelayMobileTelemetrySignal },
   ) {
-    if (!NETWORK_TELEMETRY_ENABLED) return errorResponse(503, "telemetry_disabled");
+    if (!networkTelemetryEnabled) return errorResponse(503, "telemetry_disabled");
     const outcome = (value: string) =>
       Effect.annotateCurrentSpan({ "relay.mobile_telemetry.outcome": value });
     yield* Effect.annotateCurrentSpan({
@@ -328,7 +328,11 @@ const make = Effect.gen(function* () {
   return MobileTelemetry.of({ handle });
 });
 
-export const layer = Layer.effect(MobileTelemetry, make);
+export const layer = Layer.effect(MobileTelemetry, make(NETWORK_TELEMETRY_ENABLED));
+
+// The story supplies a local collector so its forwarding tests never use the live HTTP client.
+export const layerTest = (collector: Layer.Layer<HttpClient.HttpClient>) =>
+  Layer.effect(MobileTelemetry, make(true)).pipe(Layer.provide(collector));
 
 /** Raw so the body is read once, capped. */
 export const layerApi = HttpApiBuilder.group(

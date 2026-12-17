@@ -29,16 +29,8 @@
     " ist verfügbar. Sie enthält möglicherweise eine Korrektur."
   ],
   "72dea87608e4858d": ["Auf ", ["version"], " aktualisieren"],
-  "1543ceb9a1f329d7": [
-    ["version"],
-    " wird heruntergeladen. D3 startet neu, wenn der Download fertig ist."
-  ],
-  "cf6f5cc8e3a2a152": [
-    ["version"],
-    " wird heruntergeladen (",
-    ["percent"],
-    " %). D3 startet neu, wenn der Download fertig ist."
-  ],
+  "6c20f0e321c37953": [["version"], " wird heruntergeladen."],
+  "c94fd55a1205c79a": [["version"], " wird heruntergeladen (", ["percent"], " %)."],
   "542df728e6d87def": "Auf der Releases-Seite findest du Updates.",
   "c53bda742e62e95f": "Releases öffnen",
   "af55ca801ac2fb34": "Die verwaltete Richtlinie deiner Organisation hat den Start von D3 verhindert. Sende die folgenden Details an deinen IT-Administrator.",
@@ -59,21 +51,30 @@
   "1d2cdba7f33a334f": "Das WSL-Backend konnte nicht starten",
   "6bb538542e926cf5": "Es wird auf das Windows-Backend ausgewichen, damit D3 sich öffnen kann. Aktiviere das WSL-Backend unter Einstellungen > Freigabe & Zugriff wieder, sobald die WSL-Distribution repariert ist.",
   "70c9c4be5a217e16": "Ein anderer T3-Code-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `t3 update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `t3 service uninstall` aus und installiere ihn optional mit `t3 service install` aus einer aktuellen CLI neu. Verwende `npx t3@latest`, wenn `t3` fehlt oder veraltet ist, und übergib jedem Befehl `--base-dir` mit dem T3-Home des Dienstes. Öffne D3 dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln.",
-  "456c2256f1cb0f7f": [
+  "b04670cfa4aee9fd": [
+    "Ein anderer T3-Code-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `t3 update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `t3 service uninstall` aus und installiere ihn optional mit `t3 service install` aus einer aktuellen CLI neu. Verwende `npx t3@latest`, wenn `t3` fehlt oder veraltet ist, und übergib jedem Befehl `",
+    ["flag"],
+    "`. Öffne D3 dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
+  ],
+  "c5ab03ed0d0bb290": [
     "Der T3-Code-Hintergrunddienst verwendet dieses T3-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
     ", Version ",
     ["version"],
-    "). Stoppe ihn mit `t3 service uninstall` und übergib dabei `--base-dir` mit diesem T3-Home, und öffne D3 dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
+    "). Stoppe ihn mit `",
+    ["command"],
+    "` und öffne D3 dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "c3e1b0acc33a0aa8": [
+  "1b5983c521828aad": [
     "Der T3-Code-Hintergrunddienst verwendet dieses T3-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
-    "). Stoppe ihn mit `t3 service uninstall` und übergib dabei `--base-dir` mit diesem T3-Home, und öffne D3 dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
+    "). Stoppe ihn mit `",
+    ["command"],
+    "` und öffne D3 dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
   ],
   "afe599283367ea87": [
     "Ein anderer T3-Code-Server (zum Beispiel `t3 serve` oder einer, der über SSH gestartet wurde) verwendet dieses T3-Home (PID ",
@@ -131,24 +132,28 @@
   "5fc83e63e028cfed": "Browservorschau",
   "9a977b37cce7d9ea": "Unbenannter Passkey",
   "8cfcc2b2943aae3e": "Passkey auswählen",
+  "1cf3eda3c00343a1": "Falls du ein AppImage entpackt hast, ändere das Ziel deiner Verknüpfung auf die ursprüngliche AppImage-Datei oder installiere unter Ubuntu oder Debian das .deb-Paket. Bei einer Installation über einen Paketmanager nutze diesen für Updates.",
   "936b24e87270b744": "Nightly",
   "e0b83984bb26f730": "Stable",
-  "401d077e95c45668": "Du bist auf dem neuesten Stand!",
-  "cb9c8cd453683aaa": ["D3 ", ["version"], " ist derzeit die neueste verfügbare Version."],
-  "bc180ba81f137d59": "Update verfügbar",
-  "84c631332b35229c": "Eine neue Version von D3 ist verfügbar.",
-  "1efb9bf14f32b45e": ["D3 ", ["version"], " ist verfügbar."],
-  "21368fbd84d21abb": ["Du verwendest D3 ", ["version"], "."],
-  "716c7a6c7bba40ad": "Herunterladen",
-  "e821adbeb7085e2f": "Später",
-  "6b1b0f96f8c91702": "Update wird heruntergeladen",
-  "e18bc94f21e65f30": "Eine neue Version von D3 wird bereits heruntergeladen.",
-  "609b15badf8ed98e": ["D3 ", ["version"], " wird bereits heruntergeladen."],
   "e53efea34895f488": "Update bereit",
   "8c71ba28814ab833": "Eine neue Version von D3 ist bereit zur Installation.",
   "28ebf12a335f934c": ["D3 ", ["version"], " ist bereit zur Installation."],
   "bc42bd8eb54482db": "D3 startet zur Installation neu. Laufende Aufgaben werden unterbrochen.",
   "2a756fa33474e953": "Neu starten",
+  "e821adbeb7085e2f": "Später",
+  "401d077e95c45668": "Du bist auf dem neuesten Stand!",
+  "cb9c8cd453683aaa": ["D3 ", ["version"], " ist derzeit die neueste verfügbare Version."],
+  "c38ec1ad5100c82e": "Manuelles Update erforderlich",
+  "1efb9bf14f32b45e": ["D3 ", ["version"], " ist verfügbar."],
+  "50423d47fe8e463f": "Diese Kopie kann keine Updates installieren. Starte das AppImage direkt oder installiere unter Ubuntu oder Debian das .deb-Paket.",
+  "9836bb67559ddebc": "Downloads öffnen",
+  "bc180ba81f137d59": "Update verfügbar",
+  "84c631332b35229c": "Eine neue Version von D3 ist verfügbar.",
+  "21368fbd84d21abb": ["Du verwendest D3 ", ["version"], "."],
+  "716c7a6c7bba40ad": "Herunterladen",
+  "6b1b0f96f8c91702": "Update wird heruntergeladen",
+  "e18bc94f21e65f30": "Eine neue Version von D3 wird bereits heruntergeladen.",
+  "609b15badf8ed98e": ["D3 ", ["version"], " wird bereits heruntergeladen."],
   "ff98238d55935e08": "Suche nach Updates fehlgeschlagen",
   "fd5639b545281ae6": "Es konnte nicht nach Updates gesucht werden.",
   "e370358afa225f8f": [

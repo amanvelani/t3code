@@ -7,6 +7,7 @@ import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Redactable from "effect/Redactable";
 import * as References from "effect/References";
+import type * as HttpClient from "effect/http/HttpClient";
 import * as OtlpExporter from "effect/observability/OtlpExporter";
 import * as OtlpLogger from "effect/observability/OtlpLogger";
 
@@ -50,14 +51,14 @@ function prettyCauseFields(value: unknown): unknown {
   return changed ? Object.create(prototype, descriptors) : value;
 }
 
-export const layer = Effect.gen(function* () {
+const make = Effect.fnUntraced(function* (networkTelemetryEnabled: boolean) {
   const config = yield* ServerConfig.ServerConfig;
   const hostName = yield* HostProcess.Hostname;
   const layerMinimumLogLevel = Layer.succeed(References.MinimumLogLevel, config.logLevel);
 
   const logs = config.otlpLogsExport;
   const otlpLogger =
-    !NETWORK_TELEMETRY_ENABLED || config.otlpLogsUrl === undefined
+    !networkTelemetryEnabled || config.otlpLogsUrl === undefined
       ? undefined
       : OtlpLogger.make({
           url: config.otlpLogsUrl,
@@ -80,4 +81,10 @@ export const layer = Effect.gen(function* () {
   );
 
   return Layer.mergeAll(layerLogger, layerMinimumLogLevel);
-}).pipe(Layer.unwrap);
+});
+
+export const layer = Layer.unwrap(make(NETWORK_TELEMETRY_ENABLED));
+
+// Exercise redaction against an explicitly supplied in-memory collector, never the host transport.
+export const layerTest = (collector: Layer.Layer<HttpClient.HttpClient>) =>
+  Layer.unwrap(make(true)).pipe(Layer.provide(collector));

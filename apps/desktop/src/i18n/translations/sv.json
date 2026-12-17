@@ -29,14 +29,8 @@
     " är tillgänglig. Den kan innehålla en korrigering."
   ],
   "72dea87608e4858d": ["Uppdatera till ", ["version"]],
-  "1543ceb9a1f329d7": ["Laddar ner ", ["version"], ". D3 startar om när nedladdningen är klar."],
-  "cf6f5cc8e3a2a152": [
-    "Laddar ner ",
-    ["version"],
-    " (",
-    ["percent"],
-    " %). D3 startar om när nedladdningen är klar."
-  ],
+  "6c20f0e321c37953": ["Laddar ner ", ["version"], "."],
+  "c94fd55a1205c79a": ["Laddar ner ", ["version"], " (", ["percent"], " %)."],
   "542df728e6d87def": "Sök efter uppdateringar på versionssidan.",
   "c53bda742e62e95f": "Öppna versioner",
   "af55ca801ac2fb34": "Din organisations hanterade policy hindrade D3 från att starta. Skicka informationen nedan till din IT-administratör.",
@@ -57,21 +51,30 @@
   "1d2cdba7f33a334f": "WSL-backend kunde inte starta",
   "6bb538542e926cf5": "Faller tillbaka på Windows-backend så att D3 kan öppnas. Aktivera WSL-backend igen i Inställningar > Delning och åtkomst när WSL-distributionen är åtgärdad.",
   "70c9c4be5a217e16": "En annan D3-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `t3 update`. Om den äldre startaren inte kan uppdatera kör du `t3 service uninstall` och installerar eventuellt om med `t3 service install` från ett aktuellt CLI. Använd `npx t3@latest` om `t3` saknas eller är inaktuellt, och skicka med `--base-dir` med tjänstens T3-hemkatalog till varje kommando. Öppna sedan D3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs.",
-  "456c2256f1cb0f7f": [
+  "b04670cfa4aee9fd": [
+    "En annan D3-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `t3 update`. Om den äldre startaren inte kan uppdatera kör du `t3 service uninstall` och installerar eventuellt om med `t3 service install` från ett aktuellt CLI. Använd `npx t3@latest` om `t3` saknas eller är inaktuellt, och skicka med `",
+    ["flag"],
+    "` till varje kommando. Öppna sedan D3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
+  ],
+  "c5ab03ed0d0bb290": [
     "D3s bakgrundstjänst använder den här T3-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Stoppa den med `t3 service uninstall`, med `--base-dir` satt till den här T3-hemkatalogen, och öppna D3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
+    "). Stoppa den med `",
+    ["command"],
+    "` och öppna D3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
-  "c3e1b0acc33a0aa8": [
+  "1b5983c521828aad": [
     "D3s bakgrundstjänst använder den här T3-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Stoppa den med `t3 service uninstall`, med `--base-dir` satt till den här T3-hemkatalogen, och öppna D3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
+    "). Stoppa den med `",
+    ["command"],
+    "` och öppna D3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
   "afe599283367ea87": [
     "En annan D3-server (till exempel `t3 serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
@@ -129,24 +132,28 @@
   "5fc83e63e028cfed": "Förhandsvisning i webbläsaren",
   "9a977b37cce7d9ea": "Namnlös lösenordsnyckel",
   "8cfcc2b2943aae3e": "Välj en lösenordsnyckel",
+  "1cf3eda3c00343a1": "Om du har packat upp en AppImage kan du ändra genvägen så att den öppnar den ursprungliga AppImage-filen eller installera .deb-paketet på Ubuntu eller Debian. Om du använde en pakethanterare ska du uppdatera via den.",
   "936b24e87270b744": "Nightly",
   "e0b83984bb26f730": "Stable",
-  "401d077e95c45668": "Du har den senaste versionen!",
-  "cb9c8cd453683aaa": ["D3 ", ["version"], " är den senaste tillgängliga versionen."],
-  "bc180ba81f137d59": "Uppdatering tillgänglig",
-  "84c631332b35229c": "En ny version av D3 är tillgänglig.",
-  "1efb9bf14f32b45e": ["D3 ", ["version"], " är tillgänglig."],
-  "21368fbd84d21abb": ["Du kör D3 ", ["version"], "."],
-  "716c7a6c7bba40ad": "Ladda ned",
-  "e821adbeb7085e2f": "Senare",
-  "6b1b0f96f8c91702": "Uppdateringen laddas ner",
-  "e18bc94f21e65f30": "En ny version av D3 laddas redan ner.",
-  "609b15badf8ed98e": ["D3 ", ["version"], " laddas redan ner."],
   "e53efea34895f488": "Uppdatering klar",
   "8c71ba28814ab833": "En ny version av D3 är redo att installeras.",
   "28ebf12a335f934c": ["D3 ", ["version"], " är redo att installeras."],
   "bc42bd8eb54482db": "D3 startar om för att installera den. Uppgifter som körs avbryts.",
   "2a756fa33474e953": "Starta om",
+  "e821adbeb7085e2f": "Senare",
+  "401d077e95c45668": "Du har den senaste versionen!",
+  "cb9c8cd453683aaa": ["D3 ", ["version"], " är den senaste tillgängliga versionen."],
+  "c38ec1ad5100c82e": "Manuell uppdatering krävs",
+  "1efb9bf14f32b45e": ["D3 ", ["version"], " är tillgänglig."],
+  "50423d47fe8e463f": "Den här kopian kan inte installera uppdateringar. Kör AppImage-filen direkt eller installera .deb-paketet på Ubuntu eller Debian.",
+  "9836bb67559ddebc": "Öppna nedladdningssidan",
+  "bc180ba81f137d59": "Uppdatering tillgänglig",
+  "84c631332b35229c": "En ny version av D3 är tillgänglig.",
+  "21368fbd84d21abb": ["Du kör D3 ", ["version"], "."],
+  "716c7a6c7bba40ad": "Ladda ned",
+  "6b1b0f96f8c91702": "Uppdateringen laddas ner",
+  "e18bc94f21e65f30": "En ny version av D3 laddas redan ner.",
+  "609b15badf8ed98e": ["D3 ", ["version"], " laddas redan ner."],
   "ff98238d55935e08": "Sökningen efter uppdateringar misslyckades",
   "fd5639b545281ae6": "Kunde inte söka efter uppdateringar.",
   "e370358afa225f8f": [

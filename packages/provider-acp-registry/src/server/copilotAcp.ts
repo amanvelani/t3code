@@ -4,9 +4,9 @@ import type * as AcpSchema from "effect-acp/compat";
 import * as AcpErrors from "effect-acp/errors";
 import type { AcpToolCallState } from "@t3tools/provider-acp/server/runtimeModel";
 import type {
-  AcpAdapterV2ExtensionContext,
-  AcpAdapterV2Flavor,
-  AcpAdapterV2SubagentUpdate,
+  AcpAdapterExtensionContext,
+  AcpAdapterFlavor,
+  AcpAdapterSubagentUpdate,
 } from "@t3tools/provider-acp/server/adapter";
 import type { AcpRegistrySettings } from "../settings.ts";
 
@@ -38,7 +38,7 @@ const needsPrompt = Schema.is(Schema.Struct({ outcome: Schema.Literal("promptReq
 const isInjected = Schema.is(Schema.Struct({ outcome: Schema.Literal("injected") }));
 
 // A second session/prompt replaces the running turn. Only this extension injects into it.
-export const copilotSteering: NonNullable<AcpAdapterV2Flavor["steering"]> = {
+export const copilotSteering: NonNullable<AcpAdapterFlavor["steering"]> = {
   supported: (initialize) => supportsSteering(initialize._meta),
   send: Effect.fn("CopilotAcp.steer")(function* (runtime, sessionId, text) {
     const method = "_session/steering";
@@ -145,7 +145,7 @@ export function makeCopilotSubagentRouting() {
     }
   };
 
-  const registerExtensions = (context: AcpAdapterV2ExtensionContext) =>
+  const registerExtensions = (context: AcpAdapterExtensionContext) =>
     context.runtime.handleExtNotification(COPILOT_SESSION_EVENT, CopilotSessionEvent, (event) => {
       const data = event.data ?? {};
       switch (event.type) {
@@ -280,7 +280,7 @@ export function makeCopilotSubagentRouting() {
 
 export function extractCopilotSubagentUpdate(
   tool: AcpToolCallState,
-): AcpAdapterV2SubagentUpdate | undefined {
+): AcpAdapterSubagentUpdate | undefined {
   const input = record(tool.data.rawInput);
   if (typeof input?.agent_type !== "string" || typeof input.prompt !== "string") return undefined;
   const output = record(tool.data.rawOutput)?.content;
