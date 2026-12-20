@@ -8,7 +8,7 @@ import { runMigrations } from "../Migrations.ts";
 const createdAt = "2026-12-01T00:00:00.000Z";
 
 it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
-  "134_RefreshLinkLabelSearchText",
+  "136_RefreshLinkLabelSearchText",
   (it) => {
     it.effect("re-indexes messages stored before link labels decoded every escape", () =>
       Effect.gen(function* () {
@@ -55,12 +55,12 @@ it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
 );
 
 it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
-  "134_RefreshLinkLabelSearchText paging",
+  "136_RefreshLinkLabelSearchText paging",
   (it) => {
     it.effect("pages through every rowid, including nonpositive ones", () =>
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
-        yield* runMigrations({ toMigrationInclusive: 133 });
+        yield* runMigrations({ toMigrationInclusive: 135 });
         const payload = JSON.stringify({ text: String.raw`See [v1\.2](https://release.dev/n)` });
         for (const rowid of [-1, 0, ...Array.from({ length: 500 }, (_, index) => index + 1)]) {
           yield* sql`
@@ -73,7 +73,7 @@ it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
           `;
         }
 
-        yield* runMigrations({ toMigrationInclusive: 134 });
+        yield* runMigrations({ toMigrationInclusive: 136 });
 
         const [stale] = yield* sql<{ readonly count: number }>`
           SELECT COUNT(*) AS count FROM orchestration_v2_projection_messages
