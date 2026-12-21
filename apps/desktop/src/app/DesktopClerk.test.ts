@@ -87,6 +87,7 @@ const layerDesktopClerk = (
     displayName: branding.displayName,
     appDataDirectory: "/tmp/app-data",
     platform,
+    isPackaged: !isDevelopment,
   } as unknown as DesktopEnvironment.DesktopEnvironment["Service"]);
 
   const electronApp = {
@@ -317,6 +318,41 @@ describe("DesktopClerk", () => {
           setRendererReady: () => Effect.void,
         }),
       ),
+    );
+  });
+
+  it.effect("registers and receives tunnel renewal links on packaged Windows", () => {
+    const listeners = new Map<string, (...args: unknown[]) => void>();
+    const registered = vi.fn(() => Effect.succeed(true));
+    const received = Promise.withResolvers<string>();
+    const callback =
+      "t3code://dev-tunnel-auth#state=0123456789abcdef0123456789abcdef&origin=https://test.asse.devtunnels.ms&tunnelToken=tok123";
+    const electronApp = {
+      on: () => Effect.void,
+      setAsDefaultProtocolClient: registered,
+    } as unknown as ElectronApp.ElectronApp["Service"];
+
+    return Effect.gen(function* () {
+      const clerk = yield* DesktopClerk.DesktopClerk;
+      yield* clerk.configure();
+      assert.deepEqual(registered.mock.calls, [["t3code"]]);
+      listeners.get("second-instance")!({}, ["D3 (Beta).exe", callback]);
+      assert.equal(yield* Effect.promise(() => received.promise), callback);
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(layerDesktopClerk(false, [], "win32", undefined, undefined, listeners)),
+      Effect.provideService(HostProcess.Arguments, ["D3 (Beta).exe"]),
+      Effect.provideService(ElectronApp.ElectronApp, electronApp),
+      Effect.provideService(ElectronDialog.ElectronDialog, ignoreDialog),
+      Effect.provideService(
+        ElectronWindow.ElectronWindow,
+        {} as ElectronWindow.ElectronWindow["Service"],
+      ),
+      Effect.provide(DesktopState.layer),
+      Effect.provideService(DesktopWebLinks.DesktopWebLinks, {
+        receive: (url) => Effect.sync(() => received.resolve(url)),
+        setRendererReady: () => Effect.void,
+      }),
     );
   });
 

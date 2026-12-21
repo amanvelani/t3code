@@ -119,6 +119,14 @@ export const make = Effect.gen(function* () {
       const runPromise = Effect.runPromiseWith(context);
       let channelSwitchPromptOpen = false;
 
+      // The removed Clerk bridge registered app links. Windows can still point at the old executable.
+      if (environment.isPackaged && environment.platform === "win32") {
+        const scheme = ElectronProtocol.getDesktopScheme(environment.isDevelopment);
+        if (!(yield* electronApp.setAsDefaultProtocolClient(scheme))) {
+          yield* Effect.logWarning(`Could not register the ${scheme}:// app link handler`);
+        }
+      }
+
       const promptChannelSwitch = (additionalData: unknown) => {
         const incoming = decodeLaunchInstanceMetadata(additionalData);
         if (
