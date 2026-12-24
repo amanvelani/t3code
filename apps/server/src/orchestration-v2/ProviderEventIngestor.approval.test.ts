@@ -1,19 +1,16 @@
 import { assert, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import {
-  NodeId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  RuntimeRequestId,
-  TurnItemId,
-  type ModelSelection,
-  type OrchestrationV2AppThread,
-  type OrchestrationV2DomainEvent,
-  type OrchestrationV2ExecutionNode,
-  type OrchestrationV2RuntimeRequest,
-  type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+import { NodeId, RuntimeRequestId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type {
+  OrchestrationV2AppThread,
+  OrchestrationV2DomainEvent,
+  OrchestrationV2ExecutionNode,
+  OrchestrationV2RuntimeRequest,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

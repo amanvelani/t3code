@@ -1,5 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { OtlpEndpointCheckResult, OtlpSignal, ServerObservability } from "@t3tools/contracts";
+import type {
+  OtlpEndpointCheckResult,
+  OtlpSignal,
+  ServerObservability,
+} from "@t3tools/contracts/server";
 import { NETWORK_TELEMETRY_ENABLED } from "@t3tools/shared/telemetryPolicy";
 import { useEffect, useEffectEvent, useState } from "react";
 import { mSource, msg, T, useGT, useMessages, Var } from "gt-react";

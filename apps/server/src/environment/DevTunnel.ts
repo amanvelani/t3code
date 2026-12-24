@@ -2,7 +2,7 @@ import {
   DevTunnelError,
   type DevTunnelConnectToken,
   type DevTunnelState,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/devTunnel";
 import { devTunnelTokenExpiresAt } from "@t3tools/shared/remote";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";

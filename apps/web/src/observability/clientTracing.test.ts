@@ -1,10 +1,10 @@
 import { expect, it, vi } from "vite-plus/test";
-import { OtlpTracer } from "effect/observability";
+import * as OtlpTracer from "effect/observability/OtlpTracer";
 import * as Layer from "effect/Layer";
 import * as ClientTracer from "./clientTracer";
 import { configureClientTracing } from "./clientTracing";
 
-vi.mock("effect/observability", { spy: true });
+vi.mock("effect/observability/OtlpTracer", { spy: true });
 
 vi.mock("../environments/primary", () => ({
   resolvePrimaryEnvironmentHttpUrl: () =>

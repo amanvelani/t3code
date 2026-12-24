@@ -5,7 +5,7 @@ import {
   EnvironmentRegistry,
   BearerConnectionCredential,
 } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { buildDevTunnelAuthUrl, readDevTunnelAuthCallback } from "@t3tools/shared/devTunnelAuth";
 import * as Clock from "effect/Clock";
 import * as Schema from "effect/Schema";

@@ -59,9 +59,11 @@ describe("web runtime relay telemetry policy", () => {
     // Re-import after setting runtime policy: static initialization creates the exporter layer.
     const { runtime: freshRuntime } = await import("./runtime");
     const { setDelegate } = await import("../observability/clientTracer");
-    if ("server" in surface) {
-      (await import("../cloud/publicConfig")).setServerRelayTelemetry(surface.server);
-    }
+    const publicConfig = await import("../cloud/publicConfig");
+    if ("server" in surface) publicConfig.setServerRelayTelemetry(surface.server);
+    // Relay traces also need this device's own telemetry level.
+    publicConfig.setClientTelemetryTier("full");
+    expect(publicConfig.getClientTelemetryTier()).toBe("off");
     const userSpans: Array<string> = [];
 
     try {

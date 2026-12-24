@@ -1,13 +1,13 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
+import { makeTestAnalytics } from "../../testkit/AnalyticsFixtures.ts";
 import { resolveAttachmentPathById } from "../attachmentStore.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CloudManagedEndpointRuntime } from "../cloud/ManagedEndpointRuntime.ts";
@@ -20,7 +20,6 @@ import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ResourceCleanupService from "../orchestration-v2/ResourceCleanupService.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
-import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as DocumentText from "../provider/DocumentText.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -58,12 +57,14 @@ const layerConnect = (getHostname: Effect.Effect<string | null>) =>
         hostname: value,
         origin: null,
         protocol: "http2",
+        connectedOrConfiguredAt: Effect.succeed(0),
       })),
       readinessChanged: Stream.empty,
       recoveryRequests: Stream.empty,
       requestRecovery: () => Effect.void,
       restartConnector: () => Effect.succeed(false),
       tunnelConnected: Stream.empty,
+      tunnelWanted: Stream.empty,
       withLinkStateLock: (effect) => effect,
     }),
   );
@@ -95,15 +96,9 @@ const layerCleanup = Layer.effect(
   Layer.provide(layerConfig),
   Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
 );
-const layerAnalytics = AnalyticsService.layer.pipe(
-  Layer.provide(
-    ManagedPolicy.layerTest({
-      schemaVersion: 1,
-      organization: "Test",
-      limits: { telemetry: false },
-    }),
-  ),
-  Layer.provide(FetchHttpClient.layer),
+const layerAnalytics = Layer.succeed(
+  AnalyticsService.AnalyticsService,
+  makeTestAnalytics(() => Effect.succeed(true)),
 );
 const makeLayerTest = (
   getHostname: Effect.Effect<string | null> = Effect.succeed("env.t3.test"),

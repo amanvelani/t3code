@@ -16,13 +16,13 @@ import {
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { buildDevTunnelAuthUrl, readDevTunnelAuthCallback } from "@t3tools/shared/devTunnelAuth";
 import { isDevTunnelUrl } from "@t3tools/shared/remote";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as SubscriptionRef from "effect/SubscriptionRef";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { WebBrowserAuthSessionResult } from "expo-web-browser";
 import Constants from "expo-constants";
 import { getRandomBytes } from "expo-crypto";

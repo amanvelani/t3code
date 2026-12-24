@@ -39,7 +39,7 @@ import {
 import { T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isDevTunnelRoute, startDevTunnelAuth } from "~/connection/devTunnelAuth";
 import { requestConfirmDialog } from "~/confirmDialog";
 import { environmentCatalog } from "~/connection/catalog";

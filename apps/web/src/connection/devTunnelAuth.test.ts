@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "@effect/vitest";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   BearerConnectionCredential,
   BearerConnectionProfile,

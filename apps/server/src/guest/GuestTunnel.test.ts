@@ -1,11 +1,13 @@
 import * as HttpEffect from "effect/http/HttpEffect";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { NodeHttpServer } from "@effect/platform-node";
-import { GuestShareId } from "@t3tools/contracts";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import { GuestShareId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Layer from "effect/Layer";
-import { HttpClient, HttpRouter, HttpServerResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { layerTest } from "./GuestShareService.testkit.ts";
 import {
   guestTunnelReadiness,

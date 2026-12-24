@@ -1,4 +1,4 @@
-import type { DevTunnelConnectToken } from "@t3tools/contracts";
+import type { DevTunnelConnectToken } from "@t3tools/contracts/devTunnel";
 import { devTunnelTokenExpiresAt, isDevTunnelUrl } from "@t3tools/shared/remote";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";

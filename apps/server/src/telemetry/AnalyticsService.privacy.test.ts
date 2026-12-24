@@ -1,14 +1,11 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as HttpServer from "effect/http/HttpServer";
-import * as HttpServerRequest from "effect/http/HttpServerRequest";
-import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpClient from "effect/http/HttpClient";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as ServerConfig from "../config.ts";
@@ -19,26 +16,18 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService test", (it) => {
   it.effect("does not identify or send events even with saved and environment opt-in", () =>
     Effect.gen(function* () {
-      const capturedRequests: Array<{ path: string; body: null }> = [];
       const serverConfigLayer = ServerConfig.ServerConfig.layerTest(process.cwd(), {
         prefix: "t3-telemetry-disabled-",
       });
       const telemetryLayer = AnalyticsService.layer.pipe(
         Layer.provide(ManagedPolicy.layerTest()),
         Layer.provideMerge(serverConfigLayer),
-        Layer.provide(ServerSettings.layerTest({ enableTelemetry: true })),
+        Layer.provide(ServerSettings.layerTest({ telemetryTier: "full" })),
       );
       const configLayer = ConfigProvider.layer(
         ConfigProvider.fromUnknown({
           T3CODE_TELEMETRY_ENABLED: true,
-          T3CODE_POSTHOG_HOST: "http://localhost",
-        }),
-      );
-      const batchServerLayer = HttpServer.serve(
-        Effect.gen(function* () {
-          const request = yield* HttpServerRequest.HttpServerRequest;
-          capturedRequests.push({ path: request.url, body: null });
-          return HttpServerResponse.jsonUnsafe({});
+          T3CODE_TELEMETRY_HOST: "http://localhost",
         }),
       );
       const runtimeLayer = telemetryLayer.pipe(
@@ -47,21 +36,30 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
           Layer.mergeAll(
             Layer.succeed(HostProcess.Platform, "linux"),
             Layer.succeed(HostProcess.Architecture, "arm64"),
+            Layer.succeed(HostProcess.Environment, { T3CODE_TELEMETRY_TIER: "full" }),
+            Layer.succeed(
+              HttpClient.HttpClient,
+              HttpClient.make(() => Effect.die("Disabled analytics attempted an HTTP request")),
+            ),
           ),
         ),
-        Layer.provideMerge(NodeHttpServer.layerTest),
       );
 
       yield* Effect.gen(function* () {
-        yield* Layer.launch(batchServerLayer).pipe(Effect.forkScoped);
         const analytics = yield* AnalyticsService.AnalyticsService;
         const serverConfig = yield* ServerConfig.ServerConfig;
         const fileSystem = yield* FileSystem.FileSystem;
 
-        assert.isFalse(yield* analytics.record("test.disabled"));
+        const status = yield* analytics.status;
+        assert.equal(status.effectiveTier, "off");
+        assert.equal(status.lockedBy, "environment");
+        assert.equal(
+          (yield* analytics.setTier({ tier: "full", raise: true }).pipe(Effect.flip))._tag,
+          "TelemetryLockedError",
+        );
+        assert.isFalse(yield* analytics.record("feature.used", { feature: "terminal.open" }));
         yield* analytics.flush;
 
-        assert.deepEqual(capturedRequests, []);
         assert.isFalse(yield* fileSystem.exists(serverConfig.anonymousIdPath));
       }).pipe(Effect.provide(runtimeLayer));
     }),

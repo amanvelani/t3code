@@ -510,6 +510,24 @@ const migrationEntries = [
     "PullRequestWatchCandidateIndex",
     () => import("./Migrations/174_PullRequestWatchCandidateIndex.ts"),
   ],
+  [175, "RemoteResultIndex", () => import("./Migrations/175_RemoteResultIndex.ts")],
+  [176, "DeletedThreadIndex", () => import("./Migrations/176_DeletedThreadIndex.ts")],
+  [177, "RunProviderInstanceIndex", () => import("./Migrations/177_RunProviderInstanceIndex.ts")],
+  [178, "WorkflowStepThreadIndexes", () => import("./Migrations/178_WorkflowStepThreadIndexes.ts")],
+  [
+    179,
+    "ProviderAutoUpdateReleases",
+    () => import("./Migrations/179_ProviderAutoUpdateReleases.ts"),
+  ],
+  [180, "ScheduledTaskCreatedFrom", () => import("./Migrations/180_ScheduledTaskCreatedFrom.ts")],
+  [181, "ContextHandoffWindowIndex", () => import("./Migrations/181_ContextHandoffWindowIndex.ts")],
+  [
+    182,
+    "ScopedMessageSearchThreadTriggers",
+    () => import("./Migrations/182_ScopedMessageSearchThreadTriggers.ts"),
+  ],
+  [183, "RefreshEscapeSearchText", () => import("./Migrations/183_RefreshEscapeSearchText.ts")],
+  [184, "WorkflowStepMessage", () => import("./Migrations/184_WorkflowStepMessage.ts")],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
@@ -517,7 +535,7 @@ export const migrationManifest = migrationEntries.map(([id, name]) => [id, name]
 // Startup screens warn before steps that scan or rewrite every turn item, event, or message.
 const LONG_MIGRATION_IDS: ReadonlySet<number> = new Set([
   62, 64, 66, 68, 70, 71, 74, 75, 83, 84, 87, 88, 90, 94, 96, 97, 101, 132, 135, 136, 141, 151, 155,
-  163, 165, 167, 170,
+  163, 165, 167, 170, 183,
 ]);
 
 // The newest migration that can outlast the fixed 30-minute deadline of older service launchers on

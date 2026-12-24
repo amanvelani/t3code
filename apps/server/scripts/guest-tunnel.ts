@@ -1,14 +1,18 @@
-import { NodeHttpServer, NodeRuntime, NodeServices } from "@effect/platform-node";
-import { CommandId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { CommandId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Terminal from "effect/Terminal";
-import { Command, Flag } from "effect/cli";
+import * as Command from "effect/cli/Command";
+import * as Flag from "effect/cli/Flag";
 
-import { HttpRouter, HttpServer } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
 import { ServerConfig, resolveStaticDir } from "../src/config.ts";
 import { instanceId, makeLayerTest } from "../src/guest/GuestShareService.testkit.ts";
 import { GuestShareService } from "../src/guest/GuestShareService.ts";

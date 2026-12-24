@@ -1,7 +1,8 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layer requires a server factory for a dedicated loopback port.
 import * as NodeHttp from "node:http";
-import { GUEST_SHARE_PARAM, GuestShareCreateError, type GuestShareId } from "@t3tools/contracts";
+import type { GuestShareId } from "@t3tools/contracts/baseSchemas";
+import { GUEST_SHARE_PARAM, GuestShareCreateError } from "@t3tools/contracts/guestShare";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -14,12 +15,10 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import {
-  HttpRouter,
-  HttpServer,
-  HttpServerRequest,
-  HttpServerResponse as Response,
-} from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as Response from "effect/http/HttpServerResponse";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { ServerConfig, resolveStaticDir } from "../config.ts";

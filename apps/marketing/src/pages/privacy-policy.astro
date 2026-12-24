@@ -21,8 +21,8 @@ const sections = [
   description="How T3 Tools, Inc. handles information when you use T3 Code, app.t3.codes, and t3.codes."
   heading="T3 Code Privacy Policy"
   lede="This Privacy Policy describes how T3 Tools, Inc. collects, uses, and shares personal information when you use the T3 Code desktop, mobile, and hosted web applications, visit the t3.codes marketing site, or use the optional T3 Connect service."
-  effectiveDate="2026-11-27"
-  lastUpdated="2026-11-27"
+  effectiveDate="2026-12-22"
+  lastUpdated="2026-12-22"
   sections={sections}
 >
   <section id="introduction">
@@ -112,10 +112,12 @@ const sections = [
               <strong>Mobile crash reports and diagnostics.</strong> This fork disables these exports. The upstream mobile app
               sends crash and error reports, which contain the error message, stack trace, app
               version, and device model and operating-system version, along with startup timings,
-              under a random ID for the install. It also sends connection traces when it connects
-              through T3 Connect, which contain step timings, error types, an app-session ID, and
-              the app version. These never include your threads, prompts, or code. You can turn
-              each off; see “Product Usage Data” under Your Choices below.
+              under a random ID for the install. The apps also send connection traces when they
+              connect through T3 Connect. Traces can include step timings, request paths,
+              environment and thread IDs, error types, an app session ID and the app version. They
+              do not include the text of your conversations. In the web and desktop apps, choosing
+              Off stops the traces. In the mobile app, you can turn each off; see “Product Usage
+              Data” under Your Choices below.
             </li>
             <li>
               <strong>Information you provide to us.</strong> We collect information that you choose
@@ -392,9 +394,21 @@ const sections = [
             managed policy.
           </p>
           <p>
-            In the mobile app, turn off <strong>Send crash reports</strong> and
+            The mobile app has no level. Usage data from a phone follows the level of the
+            computer it is connected to. In the mobile app, turn off
+            {" "}<strong>Send crash reports</strong>{" "}and
             {" "}<strong>Send connection traces</strong>{" "}under
             {" "}<strong>Settings → About T3 Code → Diagnostics</strong>.
+          </p>
+          <p>
+            T3 Code sends no telemetry event when you choose Off. Requests already in progress
+            can finish. Off does not delete data we have already received.
+          </p>
+          <p>
+            You can also set the environment variable{" "}<code>T3CODE_TELEMETRY_ENABLED=false</code
+            >{" "}or{" "}<code>DO_NOT_TRACK=1</code>{" "}where T3 Code runs, for example in your
+            shell profile, and restart T3 Code. Administrators can turn telemetry off with a managed
+            policy. Both take precedence over the setting.
           </p>
           <p>
             Agent feedback defaults to <strong>When I ask</strong>. You can turn it off or choose
@@ -416,9 +430,16 @@ const sections = [
             We retain account, environment-link, device-registration, notification, and security
             information while your account or the relevant feature is active and for as long as
             reasonably necessary to provide the Services, protect them from abuse, comply with law,
-            and resolve disputes. Operational diagnostic traces are configured to expire after 30
-            days. Some records may remain longer in backups or where retention is required for
-            security, fraud prevention, or legal compliance.
+            and resolve disputes. Operational diagnostic traces and mobile crash reports are
+            configured to expire after 30 days. Product usage data is configured to expire five
+            years after we receive it. Removal runs in the background, and archive copies are
+            cleaned in a separate pass, so it can take longer. For usage data from older versions of
+            T3 Code, our ingest service also stores IP address, city and user agent, which are
+            configured to expire after 30 days. Other fields such as region, country, time zone and
+            network owner stay with those events. The records that link an install to its devices or
+            account have no fixed expiry. We use them to find your usage data when you request a
+            copy or deletion. Some records may remain longer in backups or where retention is
+            required for security, fraud prevention, or legal compliance.
           </p>
           <p>
             To request deletion of your T3 account and associated T3 Connect data, email{" "}<a
