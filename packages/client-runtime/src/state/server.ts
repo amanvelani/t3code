@@ -1700,6 +1700,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:set-dev-tunnel-enabled",
       tag: WS_METHODS.serverSetDevTunnelEnabled,
     }),
+    vscodeTunnel: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:vscode-tunnel",
+      tag: WS_METHODS.serverVscodeTunnel,
+    }),
     issueDevTunnelToken: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:issue-dev-tunnel-token",
       tag: WS_METHODS.serverIssueDevTunnelToken,

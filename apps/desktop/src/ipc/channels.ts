@@ -12,6 +12,7 @@ export const WRITE_CLIPBOARD_PNG_CHANNEL = "desktop:write-clipboard-png";
 export const COPY_FILE_CHANNEL = "desktop:copy-file";
 export const OPEN_SYSTEM_SETTINGS_CHANNEL = "desktop:open-system-settings";
 export const PROBE_REMOTE_EDITORS_CHANNEL = "desktop:probe-remote-editors";
+export const VSCODE_TUNNEL_EXTENSION_CHANNEL = "desktop:vscode-tunnel-extension";
 export const MENU_ACTION_CHANNEL = "desktop:menu-action";
 export const PASTE_AS_TEXT_CHANNEL = "desktop:paste-as-text";
 export const REVEAL_WINDOW_CHANNEL = "desktop:reveal-window";

@@ -89,6 +89,7 @@
     "./usage": "./src/usage.ts",
     "./usageLimitSourceId": "./src/usageLimitSourceId.ts",
     "./vcs": "./src/vcs.ts",
+    "./vscodeTunnel": "./src/vscodeTunnel.ts",
     "./workflow": "./src/workflow.ts",
     "./workspaceFolders": "./src/workspaceFolders.ts",
     "./worktreeMcp": "./src/worktreeMcp.ts",

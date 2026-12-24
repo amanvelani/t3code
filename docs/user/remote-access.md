@@ -29,7 +29,7 @@ Tailscale on either device. Install the `devtunnel` CLI on the machine running D
 then sign in with `devtunnel user login -d`. See Microsoft's
 [installation instructions](https://learn.microsoft.com/en-us/azure/developer/dev-tunnels/get-started).
 
-Enable **Dev Tunnels** under **Settings → Connections** on the host, or start a
+Enable **Dev Tunnels** under **Settings → Sharing & access** on the host, or start a
 command-line server with `t3 serve --dev-tunnel`. D3 remembers the tunnel and
 reuses it when the server restarts. If the host wakes from a long sleep or the tunnel
 process exits, D3 restarts the tunnel and retries while the network recovers.
@@ -40,7 +40,7 @@ fresh link into **Add environment** in the desktop or mobile app. Each machine h
 its own tunnel and can be added separately. For browser access, first open the tunnel
 address and sign in with the owning Microsoft or GitHub account, then open the pairing link.
 The T3 pairing link can pair multiple devices for 30 days. Revoke unused links under
-**Settings → Connections → Authorized clients**; already paired devices stay connected
+**Settings → Sharing & access → Authorized clients**; already paired devices stay connected
 until their client access is revoked. `--ttl` overrides the link expiry when using the CLI.
 D3 and the host machine must stay running while you work.
 
@@ -51,6 +51,29 @@ to reconnect. If the credential expired while offline, choose **Renew tunnel acc
 machine's connection settings and complete the browser sign-in to reconnect.
 The hosted app at app.t3.codes does not support private tunnel sign-in; use a native
 app or open the tunnel address directly in a browser.
+
+#### Open a remote project in VS Code
+
+In D3 desktop, use **Open in VS Code** on a project paired through Microsoft Dev
+Tunnels. D3 checks for Microsoft's **Remote - Tunnels** extension in your local
+VS Code and asks before installing it. If you're using D3 in a browser,
+install the [Remote - Tunnels extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode.remote-server)
+in your local VS Code yourself.
+
+If the host already has a connected VS Code tunnel, you can use it. Otherwise, the
+host needs a native VS Code CLI with tunnel support. If D3 runs inside WSL, install
+the Linux CLI in that distro. Choose **Agree and set up** to accept the VS Code
+Server license and allow D3 to install a separate background tunnel service on the
+host. Follow the device-code prompt and sign in to local VS Code with the same
+Microsoft or GitHub account used for the VS Code tunnel. D3 desktop opens your
+project or worktree when setup completes. In a browser, choose **Open in VS Code**
+once the tunnel shows as connected. [VS Code Remote Tunnels guide](https://code.visualstudio.com/docs/remote/tunnels)
+
+Select the host under **Settings → Sharing & access**, then choose **Manage tunnel…**
+in **VS Code tunnel** to check status. You can repair or disable the service D3
+manages there. Manage an existing service set up outside D3 from VS Code or the
+host terminal. Disabling the VS Code tunnel disconnects editors using it and keeps
+your original D3 pairing active.
 
 ### Balance new threads across machines
 

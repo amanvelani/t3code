@@ -77,6 +77,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.serverGetDatabaseStorage]: "server",
   [WS_METHODS.serverSubscribeDevTunnel]: "server",
   [WS_METHODS.serverSetDevTunnelEnabled]: "server",
+  [WS_METHODS.serverVscodeTunnel]: "server",
   [WS_METHODS.serverReclaimDatabaseSpace]: "server",
   [WS_METHODS.serverIssueDevTunnelToken]: "server",
   [WS_METHODS.peerLinksList]: "peerLinks",

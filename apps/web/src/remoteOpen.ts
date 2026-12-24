@@ -1,14 +1,17 @@
 import {
   connectionRoutes,
+  routeHttpBaseUrl,
   type ConnectionRoute,
   type ConnectionTarget,
 } from "@t3tools/client-runtime/connection";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
+  isVscodeTunnelEditor,
   REMOTE_CAPABLE_EDITOR_IDS,
   type EditorId,
   type RemoteOpenTarget,
 } from "@t3tools/contracts/editor";
+import { isDevTunnelUrl } from "@t3tools/shared/remote";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Atom from "effect/reactivity/Atom";
@@ -30,6 +33,7 @@ export interface RemoteOpenHost {
 export type RemoteOpenState =
   | { readonly mode: "local-exec" }
   | { readonly mode: "remote-links"; readonly host: RemoteOpenHost }
+  | { readonly mode: "remote-tunnel"; readonly host?: RemoteOpenHost }
   | { readonly mode: "remote-unavailable" };
 
 export type RemoteOpenMode = RemoteOpenState["mode"];
@@ -76,9 +80,11 @@ export function resolveRemoteOpenState(input: {
   if (target === null || target.environmentId === input.hostEnvironmentId) {
     return LOCAL_EXEC;
   }
+  const isTunnelPrimary =
+    target._tag === "PrimaryConnectionTarget" && isDevTunnelUrl(target.httpBaseUrl);
   if (target._tag === "PrimaryConnectionTarget") {
     // Desktop owns its primary even at a non-loopback WSL2 NAT address.
-    if (input.isDesktopRenderer) {
+    if (input.isDesktopRenderer && !isTunnelPrimary) {
       return LOCAL_EXEC;
     }
     const hostname = parseHostname(target.httpBaseUrl);
@@ -105,7 +111,18 @@ export function resolveRemoteOpenState(input: {
       },
     };
   }
-  const advertised = input.remoteOpenTargets?.[0];
+  const advertised = input.remoteOpenTargets?.find(
+    ({ host }) => !host.toLowerCase().replace(/\.$/, "").endsWith(".devtunnels.ms"),
+  );
+  const hasTunnelRoute =
+    isTunnelPrimary ||
+    input.routes.some((route) => {
+      const url = routeHttpBaseUrl(route);
+      return url !== null && isDevTunnelUrl(url);
+    });
+  if (hasTunnelRoute) {
+    return { mode: "remote-tunnel", ...(advertised === undefined ? {} : { host: advertised }) };
+  }
   if (advertised !== undefined) {
     return { mode: "remote-links", host: advertised };
   }
@@ -114,11 +131,13 @@ export function resolveRemoteOpenState(input: {
 
 function remoteOpenStatesEqual(previous: RemoteOpenState, next: RemoteOpenState): boolean {
   if (previous.mode !== next.mode) return false;
-  if (previous.mode !== "remote-links" || next.mode !== "remote-links") return true;
+  if (!("host" in previous) || !("host" in next)) {
+    return !("host" in previous) && !("host" in next);
+  }
   return (
-    previous.host.kind === next.host.kind &&
-    previous.host.host === next.host.host &&
-    previous.host.username === next.host.username
+    previous.host?.kind === next.host?.kind &&
+    previous.host?.host === next.host?.host &&
+    previous.host?.username === next.host?.username
   );
 }
 
@@ -164,9 +183,30 @@ export function useRemoteOpenState(environmentId: EnvironmentId | null): RemoteO
 const REMOTE_FALLBACK_EDITORS: ReadonlyArray<EditorId> = ["vscode"];
 
 // Phone and tablet browsers have no desktop editor to receive a vscode:// remote link.
-export function remoteFallbackEditors(identity: BrowserIdentity): ReadonlyArray<EditorId> {
+export function supportsRemoteEditorLinks(identity: BrowserIdentity): boolean {
   const os = browserClientOs(identity);
-  return os === "iOS" || os === "Android" ? [] : REMOTE_FALLBACK_EDITORS;
+  return os !== "iOS" && os !== "Android";
+}
+
+export function remoteFallbackEditors(identity: BrowserIdentity): ReadonlyArray<EditorId> {
+  return supportsRemoteEditorLinks(identity) ? REMOTE_FALLBACK_EDITORS : [];
+}
+
+const NO_EDITORS: readonly EditorId[] = [];
+
+export function resolveRemoteEditorIds(
+  remote: RemoteOpenState,
+  clientEditors: readonly EditorId[],
+  canUseTunnel: boolean,
+): readonly EditorId[] {
+  if (remote.mode === "remote-links") return clientEditors;
+  if (remote.mode !== "remote-tunnel") return NO_EDITORS;
+  const sshEditors = remote.host
+    ? clientEditors.filter((editor) => !isVscodeTunnelEditor(editor))
+    : NO_EDITORS;
+  if (!canUseTunnel) return sshEditors;
+  const tunnelEditors = clientEditors.filter(isVscodeTunnelEditor);
+  return [...sshEditors, ...(tunnelEditors.length > 0 ? tunnelEditors : REMOTE_FALLBACK_EDITORS)];
 }
 
 // Probed once per page: installed editors rarely change, and the probe spawns processes.

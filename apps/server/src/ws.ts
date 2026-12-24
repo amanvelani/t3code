@@ -319,6 +319,7 @@ import * as WorktreeSetupTracker from "./project/WorktreeSetupTracker.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as DevTunnel from "./environment/DevTunnel.ts";
+import * as VscodeTunnel from "./environment/VscodeTunnel.ts";
 import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
 import * as DefectReporter from "./observability/DefectReporter.ts";
 import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
@@ -3500,6 +3501,8 @@ const layerWsRpc = (
         const feedbackStore = yield* FeedbackStore.FeedbackStore;
         const guestShares = yield* GuestShareService.GuestShareService;
         const devTunnel = yield* DevTunnel.DevTunnel;
+        const vscodeTunnel = yield* VscodeTunnel.VscodeTunnel;
+        const sessions = yield* SessionStore.SessionStore;
         const pullRequests = yield* PullRequestService.PullRequestService;
         const issues = yield* IssueService.IssueService;
         const threadIssues = yield* ThreadIssueService.ThreadIssueService;
@@ -4142,6 +4145,16 @@ const layerWsRpc = (
             ),
           [WS_METHODS.serverSubscribeDevTunnel]: () => devTunnel.changes,
           [WS_METHODS.serverSetDevTunnelEnabled]: ({ enabled }) => devTunnel.setEnabled(enabled),
+          [WS_METHODS.serverVscodeTunnel]: (input) =>
+            vscodeTunnel.run(
+              {
+                sessionId: currentSessionId,
+                invalidated: sessions
+                  .awaitInvalidation(currentSessionId, currentSession.proofKeyThumbprint)
+                  .pipe(Effect.ignore),
+              },
+              input,
+            ),
           [WS_METHODS.serverIssueDevTunnelToken]: () => devTunnel.issueConnectToken(),
           [WS_METHODS.serverSearchAcpRegistry]: (input) =>
             acpRegistryCatalog

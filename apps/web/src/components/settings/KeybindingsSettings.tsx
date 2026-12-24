@@ -1578,7 +1578,7 @@ export function KeybindingsSettingsPanel() {
     )
       return;
     void (async () => {
-      const result = await openInPreferredEditor(keybindingsConfigPath);
+      const result = await openInPreferredEditor(keybindingsConfigPath, { exactPath: true });
       if (result._tag === "Success" || isAtomCommandInterrupted(result)) {
         return;
       }

@@ -324,7 +324,9 @@ vi.mock("../state/projects", async () => {
     },
   };
 });
-vi.mock("../editorPreferences", () => ({ useOpenInPreferredEditor: () => () => {} }));
+vi.mock("../editorPreferences", () => ({
+  usePreferredEditorAction: () => ({ canOpen: true, open: () => {} }),
+}));
 vi.mock("./preview/openTerminalLinkInPreview", () => ({ openTerminalLinkInPreview: () => {} }));
 vi.mock("~/localApi", () => ({ readLocalApi: () => null }));
 vi.mock("../hooks/useSettings", async () => {

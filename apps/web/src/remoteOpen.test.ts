@@ -1,15 +1,21 @@
 import {
+  BearerConnectionProfile,
+  BearerConnectionTarget,
   PrimaryConnectionTarget,
   RelayConnectionTarget,
   SshConnectionProfile,
   SshConnectionTarget,
 } from "@t3tools/client-runtime/connection";
+import { buildRemoteOpenUrl, buildVscodeTunnelUrl } from "@t3tools/contracts/editor";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { buildRemoteOpenUrl } from "@t3tools/contracts/editor";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
-import { remoteFallbackEditors, resolveRemoteOpenState } from "./remoteOpen";
+import {
+  remoteFallbackEditors,
+  resolveRemoteEditorIds,
+  resolveRemoteOpenState,
+} from "./remoteOpen";
 
 const environmentId = EnvironmentId.make("environment-1");
 
@@ -130,6 +136,64 @@ describe("resolveRemoteOpenState", () => {
       ).toEqual({ mode: "remote-unavailable" });
     }
   });
+
+  it("finds a Dev Tunnel behind another saved route and still honors an explicit SSH alias", () => {
+    const httpBaseUrl = "https://project.usw2.devtunnels.ms";
+    const bearerRoute = {
+      target: new BearerConnectionTarget({ environmentId, label: "sol", connectionId: "tunnel" }),
+      profile: Option.some(
+        new BearerConnectionProfile({
+          environmentId,
+          label: "sol",
+          connectionId: "tunnel",
+          httpBaseUrl,
+          wsBaseUrl: httpBaseUrl.replace("https:", "wss:"),
+        }),
+      ),
+    };
+    const target = new RelayConnectionTarget({ environmentId, label: "sol" });
+    const input = {
+      target,
+      routes: [{ target, profile: Option.none() }, bearerRoute],
+      isDesktopRenderer: true,
+      remoteOpenTargets: [
+        { kind: "mdns", host: "project.usw2.devtunnels.ms" },
+        ...TAILSCALE_TARGETS,
+      ] as const,
+      hostEnvironmentId: null,
+    };
+    const remote = resolveRemoteOpenState(input);
+    expect(remote).toEqual({ mode: "remote-tunnel", host: TAILSCALE_TARGETS[0] });
+    expect(resolveRemoteEditorIds(remote, ["zed"], true)).toEqual(["zed", "vscode"]);
+    expect(resolveRemoteEditorIds(remote, ["zed", "vscode"], false)).toEqual(["zed"]);
+    expect(
+      resolveRemoteOpenState({
+        ...input,
+        routes: [...input.routes, sshRoute({ alias: "box", username: null })],
+      }),
+    ).toEqual({
+      mode: "remote-links",
+      host: { kind: "ssh-alias", host: "box" },
+    });
+    expect(resolveRemoteOpenState({ ...input, hostEnvironmentId: environmentId })).toEqual({
+      mode: "local-exec",
+    });
+  });
+
+  it("offers VS Code through a primary Dev Tunnel without any SSH destination", () => {
+    const remote = resolveRemoteOpenState({
+      target: primaryTarget("https://project.usw2.devtunnels.ms"),
+      routes: [],
+      remoteOpenTargets: undefined,
+      isDesktopRenderer: true,
+      hostEnvironmentId: null,
+    });
+    expect(remote).toEqual({ mode: "remote-tunnel" });
+    expect(resolveRemoteEditorIds(remote, ["cursor", "vscode-insiders"], true)).toEqual([
+      "vscode-insiders",
+    ]);
+    expect(resolveRemoteEditorIds(remote, ["cursor", "vscode-insiders"], false)).toEqual([]);
+  });
 });
 
 describe("remoteFallbackEditors", () => {
@@ -175,5 +239,40 @@ describe("buildRemoteOpenUrl", () => {
         `${editor}, isFile=${isFile}`,
       ).toBe(expected);
     }
+  });
+});
+
+describe("buildVscodeTunnelUrl", () => {
+  it("encodes remote folders and file positions for POSIX and Windows", () => {
+    expect(
+      buildVscodeTunnelUrl({
+        editor: "vscode",
+        name: "dev_box--1",
+        absolutePath: "/work/a b/#100%",
+        isFile: false,
+      }),
+    ).toBe("vscode://vscode-remote/tunnel+dev_box--1/work/a%20b/%23100%25?windowId=_blank");
+    expect(
+      buildVscodeTunnelUrl({
+        editor: "vscode-insiders",
+        name: "box",
+        absolutePath: "C:\\work\\my file.ts",
+        isFile: true,
+        line: 15,
+        column: 8,
+      }),
+    ).toBe("vscode-insiders://vscode-remote/tunnel+box/C%3A/work/my%20file.ts:15:8");
+  });
+
+  it.each([
+    ["box/work", "/file.ts"],
+    ["box%23", "/file.ts"],
+    ["box", "relative/file.ts"],
+    ["box", "C:relative\\file.ts"],
+    ["box", "/../work/file.ts"],
+  ])("rejects unsafe tunnel names and paths (%s, %s)", (name, absolutePath) => {
+    expect(
+      buildVscodeTunnelUrl({ editor: "vscode", name, absolutePath, isFile: true }),
+    ).toBeUndefined();
   });
 });

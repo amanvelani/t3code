@@ -133,7 +133,7 @@ import { recordVisitForThread } from "../browserHistoryStore";
 import { contextMenuSourceOf, openContextMenuFromKeyboard } from "../contextMenuSource";
 import {
   PreferredEditorEnvironmentRequiredError,
-  useOpenInPreferredEditor,
+  usePreferredEditorAction,
   usePreferredEditor,
 } from "../editorPreferences";
 import { openInEditorMenuLabel } from "../editorLabels";
@@ -964,9 +964,9 @@ function useChatMarkdownState(
         ? issueTrackerEnvironment.connections({ environmentId, input: {} })
         : null,
     ).data ?? undefined;
-  const [preferredEditor] = usePreferredEditor(availableEditors);
+  const preferredEditorAction = usePreferredEditorAction(environmentId, availableEditors, cwd);
+  const [preferredEditor] = usePreferredEditor(preferredEditorAction.editorIds);
   const preferredEditorMenuLabel = openInEditorMenuLabel(preferredEditor, messages);
-  const openInPreferredEditor = useOpenInPreferredEditor(environmentId, availableEditors, cwd);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {
     reportFailure: false,
   });
@@ -1316,10 +1316,12 @@ function useChatMarkdownState(
                   environmentId,
                   input: { cwd: (await resolveHostPath()).absolutePath, editor: "file-manager" },
                 })
-            : canUseShellActions
-              ? async () =>
-                  openInPreferredEditor(
+            : canUseShellActions ||
+                (remoteOpen.state.mode === "remote-tunnel" && preferredEditorAction.canOpen)
+              ? async (isFile) =>
+                  preferredEditorAction.open(
                     markdownFileEditorTarget(fileLinkMeta, await resolveHostPath()),
+                    { isFile },
                   )
               : undefined
         }

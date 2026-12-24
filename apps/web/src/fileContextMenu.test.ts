@@ -14,6 +14,8 @@ const state = vi.hoisted(() => ({
   remoteOpen: { state: { mode: "local-exec" }, isResolved: true } as RemoteOpenResolution,
   openInEditor: vi.fn(async () => ({ _tag: "Success" })),
   openRemoteEditorUrl: vi.fn(async (_url: string) => true),
+  requestTunnel: vi.fn(async () => false),
+  toast: vi.fn(),
 }));
 
 vi.mock("@effect/atom-react", () => ({
@@ -26,9 +28,12 @@ vi.mock("gt-react", async (importOriginal) => {
 });
 vi.mock(import("./state/session"), async (original) => ({
   ...(await original()),
+  readEnvironmentScope: () => true,
   useEnvironmentScope: () => true,
 }));
 vi.mock("./components/files/useFileCopy", () => ({ useFileCopy: () => null }));
+vi.mock("~/vscodeTunnel", () => ({ requestVscodeTunnel: state.requestTunnel }));
+vi.mock("./components/ui/toast", () => ({ toastManager: { add: state.toast } }));
 vi.mock("./editorMenuIcons", () => ({ useEditorMenuIcons: () => new Map() }));
 vi.mock("./state/use-atom-command", () => ({ useAtomCommand: () => state.openInEditor }));
 vi.mock(import("./remoteOpen"), async (original) => ({
@@ -111,5 +116,22 @@ describe("useFileContextMenu", () => {
         },
       ],
     ]);
+  });
+
+  it("dismisses VS Code tunnel setup without an error toast or a host shell call", async () => {
+    state.remoteOpen = { state: { mode: "remote-tunnel" }, isResolved: true };
+    state.openInEditor.mockClear();
+    const menu = useFileContextMenu(BASE_TARGET.environmentId);
+
+    await menu.activate("editor:vscode", BASE_TARGET);
+
+    expect(state.requestTunnel).toHaveBeenCalledExactlyOnceWith({
+      environmentId: BASE_TARGET.environmentId,
+      editor: "vscode",
+      absolutePath: "/workspace/project/src/index.ts",
+      isFile: true,
+    });
+    expect(state.toast).not.toHaveBeenCalled();
+    expect(state.openInEditor).not.toHaveBeenCalled();
   });
 });

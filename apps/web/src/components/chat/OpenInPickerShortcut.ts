@@ -1,5 +1,6 @@
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { buildRemoteOpenUrl, type EditorId } from "@t3tools/contracts/editor";
+import type { EditorId } from "@t3tools/contracts/editor";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { useMessages, msg } from "gt-react";
 import { useEffect } from "react";
@@ -10,9 +11,11 @@ import { isOpenFavoriteEditorShortcut } from "../../keybindings";
 
 import { announce } from "../../lib/announce";
 import { useOwnerWindow } from "../../lib/ownerWindow";
-import { openRemoteEditorUrl, useRemoteCapableEditors, useRemoteOpenState } from "../../remoteOpen";
+import { useRemoteOpenResolution } from "../../remoteOpen";
+import { openRemoteEditor, useRemoteEditorIds } from "~/remoteEditor";
 import { registerCommands } from "../../shortcuts/dispatcher";
 import { shellEnvironment } from "../../state/shell";
+import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 
 /** Marks an OpenInPicker's primary button as the target of `editor.openFavorite`. */
@@ -57,18 +60,18 @@ export function useOpenFavoriteEditorShortcut({
 }) {
   const m = useMessages();
   const openInEditorMutation = useAtomCommand(shellEnvironment.openInEditor, "open in editor");
-  const remote = useRemoteOpenState(environmentId);
-  const remoteCapableEditors = useRemoteCapableEditors();
-  // Matches the picker: remote editors run on the viewing machine.
+  const { state: remote, isResolved } = useRemoteOpenResolution(environmentId);
+  const remoteEditorIds = useRemoteEditorIds(environmentId, remote);
+  const canOperateHost = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const [preferredEditor] = usePreferredEditor(
-    remote.mode === "local-exec" ? availableEditors : remoteCapableEditors,
+    remote.mode === "local-exec" ? availableEditors : remoteEditorIds,
   );
   // Each chat opens its own checkout, so it hears the chord in the window that shows it only.
   const view = useOwnerWindow();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes a window keydown listener for the open-in-editor shortcut while enabled
   useEffect(() => {
-    if (!enabled || remote.mode === "remote-unavailable") return;
+    if (!enabled || !isResolved || (remote.mode === "local-exec" && !canOperateHost)) return;
     const handler = (event: globalThis.KeyboardEvent) => {
       if (
         event.repeat ||
@@ -80,18 +83,18 @@ export function useOpenFavoriteEditorShortcut({
 
       event.preventDefault();
       const label = editorLabelForPlatform(preferredEditor, navigator.platform, m);
-      if (remote.mode === "remote-links") {
-        const url = buildRemoteOpenUrl({
+      if (remote.mode !== "local-exec") {
+        void openRemoteEditor(remote, {
+          environmentId,
           editor: preferredEditor,
-          ...remote.host,
           absolutePath: openInCwd,
-        });
-        if (url === undefined) return;
-        void openRemoteEditorUrl(url).then((opened) => {
+          isFile: false,
+        }).then((opened) => {
           if (opened) announce(m(msg`Opened in ${{ editor: label }}`));
         });
         return;
       }
+      if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return;
       void openInEditorMutation({
         environmentId,
         input: {
@@ -109,6 +112,8 @@ export function useOpenFavoriteEditorShortcut({
     m,
     view,
     enabled,
+    isResolved,
+    canOperateHost,
     environmentId,
     keybindings,
     openInCwd,

@@ -286,6 +286,7 @@ import * as ProjectHttp from "./project/http.ts";
 import * as NetService from "@t3tools/shared/Net";
 import * as RelayClient from "@t3tools/shared/relayClient";
 import * as DevTunnel from "./environment/DevTunnel.ts";
+import * as VscodeTunnel from "./environment/VscodeTunnel.ts";
 import * as DevTunnelHttp from "./environment/DevTunnelHttp.ts";
 import { manageTailscaleServe } from "@t3tools/tailscale";
 import * as ServerActivation from "./serverActivation.ts";
@@ -1501,7 +1502,9 @@ export const layerApplication = Layer.unwrap(
     );
 
     return layerServerApplication.pipe(
-      Layer.provideMerge(DevTunnel.layer.pipe(Layer.provide(ManagedPolicy.layer))),
+      Layer.provideMerge(
+        Layer.merge(DevTunnel.layer, VscodeTunnel.layer).pipe(Layer.provide(ManagedPolicy.layer)),
+      ),
       Layer.provide(CloudLink.layer.pipe(Layer.provideMerge(ConnectReachability.layer))),
       Layer.provideMerge(layerRuntimeServices),
       // Serve and session recovery can shut down together while the HTTP listener still owns its port.

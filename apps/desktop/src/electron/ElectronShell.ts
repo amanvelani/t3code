@@ -1,6 +1,7 @@
 import { MAC_PERMISSION_SETTINGS_URLS } from "../permissions/MacPermission.ts";
 import {
   isLocalEditorFileUrl,
+  isVscodeTunnelName,
   REMOTE_CAPABLE_EDITOR_IDS,
   remoteSchemeForEditor,
 } from "@t3tools/contracts/editor";
@@ -49,6 +50,21 @@ const isRemoteEditorUrl = (url: URL) =>
         url.pathname.startsWith("/ssh-remote+") &&
         url.pathname.length > "/ssh-remote+".length);
 
+const VSCODE_TUNNEL_URL =
+  /^vscode(?:-insiders)?:\/\/vscode-remote\/tunnel\+([^/?#]*)\/[^?#]*(?:\?windowId=_blank)?$/u;
+const UNSAFE_TUNNEL_PATH_CHARACTER = /[\p{Cc}\\]/u;
+
+function isVscodeTunnelUrl(rawUrl: string, url: URL): boolean {
+  const name = VSCODE_TUNNEL_URL.exec(rawUrl)?.[1];
+  return (
+    name !== undefined &&
+    isVscodeTunnelName(name) &&
+    url.pathname.startsWith(`/tunnel+${name}/`) &&
+    !UNSAFE_TUNNEL_PATH_CHARACTER.test(rawUrl) &&
+    !UNSAFE_TUNNEL_PATH_CHARACTER.test(decodeURIComponent(url.pathname))
+  );
+}
+
 export function parseSafeExternalUrl(rawUrl: unknown): Option.Option<string> {
   if (typeof rawUrl !== "string") {
     return Option.none();
@@ -59,7 +75,8 @@ export function parseSafeExternalUrl(rawUrl: unknown): Option.Option<string> {
     return SAFE_WEB_PROTOCOLS.has(url.protocol) ||
       isAppLaunchUrl(url) ||
       isRemoteEditorUrl(url) ||
-      isLocalEditorFileUrl(url)
+      isLocalEditorFileUrl(url) ||
+      isVscodeTunnelUrl(rawUrl, url)
       ? Option.some(url.href)
       : Option.none();
   } catch {

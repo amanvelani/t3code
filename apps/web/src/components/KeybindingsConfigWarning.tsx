@@ -1,12 +1,13 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EditorId } from "@t3tools/contracts/editor";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { useMessages, T, useGT, Var } from "gt-react";
 
-import { useOpenInPreferredEditor } from "../editorPreferences";
-import { useEnvironmentScope } from "../state/session";
+import { usePreferredEditorAction } from "../editorPreferences";
 import { Button } from "./ui/button";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 
@@ -23,8 +24,7 @@ export function KeybindingsConfigWarning({
 }) {
   const m = useMessages();
   const gt = useGT();
-  const canOpenEditor = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
-  const openInEditor = useOpenInPreferredEditor(environmentId, availableEditors);
+  const editor = usePreferredEditorAction(environmentId, availableEditors);
 
   return (
     <>
@@ -33,11 +33,11 @@ export function KeybindingsConfigWarning({
         <Button
           size="xs"
           variant="outline"
-          disabled={!canOpenEditor || !configPath || availableEditors.length === 0}
+          disabled={!editor.canOpen || !configPath || editor.editorIds.length === 0}
           onClick={async () => {
             if (!configPath) return;
-            const result = await openInEditor(configPath);
-            if (result._tag === "Success") return;
+            const result = await editor.open(configPath, { exactPath: true });
+            if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
             const error = squashAtomCommandFailure(result);
             toastManager.add(
               stackedThreadToast({

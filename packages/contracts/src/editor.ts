@@ -204,6 +204,8 @@ export const buildRemoteOpenUrl = (input: {
   readonly username?: string;
   readonly absolutePath: string;
   readonly isFile?: boolean;
+  readonly line?: number;
+  readonly column?: number;
 }): string | undefined => {
   const scheme = remoteSchemeForEditor(input.editor);
   if (scheme === undefined) {
@@ -250,8 +252,56 @@ export const buildRemoteOpenUrl = (input: {
     : plainDestination;
   // VS Code opens a bare vscode-remote path as a folder; a trailing position makes it open the file.
   // Without windowId=_blank, a folder link replaces the user's last active window.
-  return `${scheme}://vscode-remote/ssh-remote+${encodeURIComponent(destination)}${encodedPath}${input.isFile ? ":1:1" : "?windowId=_blank"}`;
+  return `${scheme}://vscode-remote/ssh-remote+${encodeURIComponent(destination)}${encodedPath}${editorUrlSuffix(input)}`;
 };
+
+function editorUrlSuffix(input: {
+  readonly isFile?: boolean;
+  readonly line?: number;
+  readonly column?: number;
+}): string {
+  if (!input.isFile) return "?windowId=_blank";
+  const { line = 1, column = 1 } = input;
+  return `:${Number.isSafeInteger(line) && line > 0 ? line : 1}:${Number.isSafeInteger(column) && column > 0 ? column : 1}`;
+}
+
+export function isVscodeTunnelEditor(editor: EditorId): editor is "vscode" | "vscode-insiders" {
+  return editor === "vscode" || editor === "vscode-insiders";
+}
+
+export function isVscodeTunnelName(name: string): boolean {
+  return /^[a-z0-9_-]{1,20}$/i.test(name);
+}
+
+export function buildVscodeTunnelUrl(input: {
+  readonly editor: "vscode" | "vscode-insiders";
+  readonly name: string;
+  readonly absolutePath: string;
+  readonly isFile: boolean;
+  readonly line?: number;
+  readonly column?: number;
+}): string | undefined {
+  const { editor, name, absolutePath } = input;
+  if (!isVscodeTunnelEditor(editor) || !isVscodeTunnelName(name)) {
+    return undefined;
+  }
+  const windowsDrive = /^[a-z]:[\\/]/i.test(absolutePath);
+  const windowsUnc = /^\\\\[^.\\/?][^\\/]*[\\/][^\\/]+/.test(absolutePath);
+  const path = windowsDrive
+    ? `/${absolutePath.replaceAll("\\", "/")}`
+    : windowsUnc
+      ? absolutePath.replaceAll("\\", "/")
+      : absolutePath;
+  if (!path.startsWith("/") || /[\p{Cc}\\]/u.test(path)) return undefined;
+  const segments = path.split("/");
+  if (segments.some((segment) => segment === "." || segment === "..")) return undefined;
+  try {
+    const encodedPath = segments.map(encodeURIComponent).join("/");
+    return `${editor}://vscode-remote/tunnel+${name}${encodedPath}${editorUrlSuffix(input)}`;
+  } catch {
+    return undefined;
+  }
+}
 
 export const RemoteOpenTargetKind = Schema.Literals(["tailscale", "mdns"]);
 export type RemoteOpenTargetKind = typeof RemoteOpenTargetKind.Type;

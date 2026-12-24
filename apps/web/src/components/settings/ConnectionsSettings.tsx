@@ -128,6 +128,7 @@ import { requestConfirmDialog } from "~/confirmDialog";
 import { useSetEnvironmentPinned } from "~/hooks/useEnvironmentPin";
 import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { manageVscodeTunnel } from "~/vscodeTunnel";
 import { environmentIdsKey } from "~/state/environmentAtomList";
 import { environmentUpdateStatesAtom, serverEnvironment } from "~/state/server";
 import {
@@ -1279,6 +1280,21 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
               <DevTunnelSettings
                 environmentId={primaryEnvironmentId}
                 onPairingLinkCreated={(created) => handlePairingLinkCreated(created, false)}
+              />
+            ) : null}
+            {canWriteAccess ? (
+              <SettingsRow
+                {...searchableSetting("vscode-tunnel")}
+                description={gt`Check and manage this machine's VS Code Remote - Tunnels service.`}
+                control={
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() => manageVscodeTunnel(accessEnvironmentId)}
+                  >
+                    <T>Manage tunnel…</T>
+                  </Button>
+                }
               />
             ) : null}
             {canReadRelay || canManageRelay ? (

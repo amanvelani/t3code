@@ -27,7 +27,6 @@ import {
 import {
   AuthPreviewOperateScope,
   AuthFilesystemReadScope,
-  AuthOrchestrationOperateScope,
   AuthTerminalOperateScope,
 } from "@t3tools/contracts/auth";
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -65,7 +64,7 @@ import { webGhosttyHost } from "~/terminal/ghostty/host";
 import { formatThreadFindCount } from "./chat/threadFind";
 import { FindBar } from "./FindBar";
 import { type GhosttyColor, type GhosttyTheme } from "@t3tools/terminal-ghostty/core";
-import { useOpenInPreferredEditor } from "../editorPreferences";
+import { usePreferredEditorAction } from "../editorPreferences";
 import { isTerminalUrl, resolveTerminalLinkTarget } from "@t3tools/terminal-ghostty/links";
 import {
   isDiffToggleShortcut,
@@ -567,7 +566,6 @@ function TerminalSessionViewport({
   const hasTerminalWriteAccess = useEffectEvent(() =>
     readEnvironmentScope(environmentId, AuthTerminalOperateScope),
   );
-  const canOpenHostEditor = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const canReadFilesystem = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
   // The hovered candidate's readings, longest first.
   const [hoveredLink, setHoveredLink] = useState<ReadonlyArray<string> | null>(null);
@@ -589,8 +587,14 @@ function TerminalSessionViewport({
   const availableEditors = useAtomValue(configAtom, (config) => config?.availableEditors);
   const readHostname = useEffectEvent(() => hostname);
   const readHomeDirectory = useEffectEvent(() => homeDirectory);
+  const preferredEditorAction = usePreferredEditorAction(
+    environmentId,
+    availableEditors ?? [],
+    worktreePath ?? cwd,
+  );
+  const canOpenTerminalEditor = useEffectEvent(() => preferredEditorAction.canOpen);
   const linkMetadataQueries = (hoveredLink ?? []).map((text) =>
-    canOpenHostEditor && canReadFilesystem
+    preferredEditorAction.canOpen && canReadFilesystem
       ? getFileMetadataQueryAtom(
           environmentId,
           resolveTerminalLinkTarget(text, cwd, hostname, homeDirectory),
@@ -601,7 +605,7 @@ function TerminalSessionViewport({
   );
   const canActivateTerminalLink = useEffectEvent((text: string) => {
     if (isTerminalUrl(text)) return true;
-    if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return false;
+    if (!preferredEditorAction.canOpen) return false;
     const exists = (query: (typeof linkMetadataQueries)[number] | undefined) => {
       const metadata = query ? AsyncResult.getOrElse(appAtomRegistry.get(query), () => null) : null;
       return metadata?.kind === "file" || metadata?.kind === "directory";
@@ -622,7 +626,7 @@ function TerminalSessionViewport({
   const validateTerminalLink = useEffectEvent(async (text: string) => {
     if (isTerminalUrl(text)) return true;
     if (
-      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) ||
+      !preferredEditorAction.canOpen ||
       !readEnvironmentScope(environmentId, AuthFilesystemReadScope)
     )
       return false;
@@ -639,12 +643,14 @@ function TerminalSessionViewport({
       (result.value?.kind === "file" || result.value?.kind === "directory")
     );
   });
-  const openInPreferredEditor = useOpenInPreferredEditor(
-    environmentId,
-    availableEditors ?? [],
-    worktreePath ?? cwd,
-  );
-  const openTerminalPath = useEffectEvent((target: string) => openInPreferredEditor(target));
+  const openTerminalPath = useEffectEvent((target: string) => {
+    const query = getFileMetadataQueryAtom(environmentId, target, cwd, metadataThreadRef);
+    const metadata = query ? AsyncResult.getOrElse(appAtomRegistry.get(query), () => null) : null;
+    return preferredEditorAction.open(
+      target,
+      metadata ? { isFile: metadata.kind === "file" } : undefined,
+    );
+  });
   const openPreview = useAtomCommand(previewEnvironment.open, {
     reportFailure: false,
   });
@@ -1237,11 +1243,7 @@ function TerminalSessionViewport({
       }
 
       function handleLinkActivate(text: string, event: MouseEvent): void {
-        if (
-          !isTerminalUrl(text) &&
-          !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)
-        )
-          return;
+        if (!isTerminalUrl(text) && !canOpenTerminalEditor()) return;
         const latestTerminal = terminalRef.current;
         if (!latestTerminal) return;
         if (isTerminalUrl(text)) {

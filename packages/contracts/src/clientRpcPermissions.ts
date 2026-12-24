@@ -16,10 +16,12 @@ import {
 import { PeerLinkLinkPairingInput } from "./peerLink.ts";
 import { ORCHESTRATION_V2_WS_METHODS } from "./orchestrationV2.ts";
 import { WS_METHODS } from "./rpc.ts";
+import { VscodeTunnelInput } from "./vscodeTunnel.ts";
 
 /** Incremental client enforcement; the server still authorizes every request. */
 export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.serverSetDevTunnelEnabled]: AuthAccessWriteScope,
+  [WS_METHODS.serverVscodeTunnel]: AuthAccessWriteScope,
   [WS_METHODS.providerAuthRemoveMethod]: AuthProvidersManageScope,
   [WS_METHODS.serverIssueDevTunnelToken]: AuthAccessWriteScope,
   // An MCP sign-in stores a credential for the agent, as an account sign-in does.
@@ -126,6 +128,7 @@ export type ClientGuardedRpcTag = keyof typeof CLIENT_GUARDED_RPC_SCOPES;
 
 const decodePrepareThread = Schema.decodeUnknownSync(GitPreparePullRequestThreadInput);
 const decodeStackedAction = Schema.decodeUnknownSync(GitRunStackedActionInput);
+const decodeVscodeTunnel = Schema.decodeUnknownSync(VscodeTunnelInput);
 const decodeLinkPairing = Schema.decodeUnknownSync(PeerLinkLinkPairingInput);
 
 export function clientRpcRequiredScopes(
@@ -144,6 +147,14 @@ export function clientRpcRequiredScopes(
       (payload.action === "create_pr" || payload.action === "commit_push_pr")
     )
       return [AuthSourceControlWriteScope, AuthOrchestrationReadScope];
+  }
+  // A Remote Tunnel gives the signed-in account a shell on the host.
+  if (
+    method === WS_METHODS.serverVscodeTunnel &&
+    input !== undefined &&
+    decodeVscodeTunnel(input).action !== "status"
+  ) {
+    return [AuthAccessWriteScope, AuthTerminalOperateScope];
   }
   // Handing out access takes holding it: the caller gets back a credential it can spend itself.
   if (method === WS_METHODS.peerLinksPairLink && input !== undefined) {

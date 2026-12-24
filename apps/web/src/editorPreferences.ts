@@ -19,7 +19,9 @@ import { getLocalStorageItem, setLocalStorageItem, useLocalStorage } from "./hoo
 import { markedTextEnglish, type MarkedText } from "@t3tools/client-runtime/errors";
 import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
-import { readEnvironmentScope } from "./state/session";
+import { readEnvironmentScope, useEnvironmentScope } from "./state/session";
+import { useRemoteOpenResolution } from "./remoteOpen";
+import { openRemoteEditorOutcome, useRemoteEditorIds } from "./remoteEditor";
 
 const LAST_EDITOR_KEY = "t3code:last-editor";
 
@@ -70,7 +72,7 @@ export function usePreferredEditor(availableEditors: ReadonlyArray<EditorId>) {
   return [effectiveEditor, setLastEditor] as const;
 }
 
-function resolveAndPersistPreferredEditor(availableEditors: readonly EditorId[]): EditorId | null {
+function readPreferredEditor(availableEditors: readonly EditorId[]): EditorId | null {
   const availableEditorIds = new Set(availableEditors);
   let stored: EditorId | null = null;
   try {
@@ -79,15 +81,15 @@ function resolveAndPersistPreferredEditor(availableEditors: readonly EditorId[])
     console.warn("Could not read the preferred editor.", error);
   }
   if (stored && availableEditorIds.has(stored)) return stored;
-  const editor = EDITORS.find((editor) => availableEditorIds.has(editor.id))?.id ?? null;
-  if (editor) {
-    try {
-      setLocalStorageItem(LAST_EDITOR_KEY, editor, EditorId);
-    } catch (error) {
-      console.warn("Could not save the preferred editor.", error);
-    }
+  return EDITORS.find((editor) => availableEditorIds.has(editor.id))?.id ?? null;
+}
+
+function persistPreferredEditor(editor: EditorId) {
+  try {
+    setLocalStorageItem(LAST_EDITOR_KEY, editor, EditorId);
+  } catch (error) {
+    console.warn("Could not save the preferred editor.", error);
   }
-  return editor ?? null;
 }
 
 export function useOpenInPreferredEditor(
@@ -95,15 +97,34 @@ export function useOpenInPreferredEditor(
   availableEditors: readonly EditorId[],
   projectRoot?: string,
 ) {
+  return usePreferredEditorAction(environmentId, availableEditors, projectRoot).open;
+}
+
+export function usePreferredEditorAction(
+  environmentId: EnvironmentId | null,
+  availableEditors: readonly EditorId[],
+  projectRoot?: string,
+) {
   const m = useMessages();
+  const { state: remote, isResolved } = useRemoteOpenResolution(environmentId);
+  const remoteEditorIds = useRemoteEditorIds(environmentId, remote);
+  const canOperateHost = useEnvironmentScope(
+    remote.mode === "local-exec" ? environmentId : null,
+    AuthOrchestrationOperateScope,
+  );
+  const editorIds = !isResolved
+    ? []
+    : remote.mode === "local-exec"
+      ? availableEditors
+      : remoteEditorIds;
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {
     reportFailure: false,
   });
   type OpenInEditorError = AtomCommandFailure<Awaited<ReturnType<typeof openInEditor>>>;
 
-  return async (
+  const open = async (
     targetPath: string,
-    options?: { readonly exactPath?: boolean },
+    options?: { readonly exactPath?: boolean; readonly isFile?: boolean },
   ): Promise<
     AtomCommandResult<
       EditorId,
@@ -122,7 +143,11 @@ export function useOpenInPreferredEditor(
         ),
       );
     }
-    if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) {
+    if (
+      isResolved &&
+      remote.mode === "local-exec" &&
+      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)
+    ) {
       return AsyncResult.failure(
         Cause.fail(
           new EnvironmentAuthorizationError({
@@ -132,29 +157,57 @@ export function useOpenInPreferredEditor(
         ),
       );
     }
-    const editor = resolveAndPersistPreferredEditor(availableEditors);
-    if (!editor) {
-      return AsyncResult.failure(
+    const unavailable = () =>
+      AsyncResult.failure<EditorId, PreferredEditorUnavailableError>(
         Cause.fail(
           new PreferredEditorUnavailableError({
             environmentId,
             targetPath,
-            availableEditorIds: availableEditors,
+            availableEditorIds: editorIds,
           }),
         ),
       );
-    }
+    const editor = readPreferredEditor(editorIds);
+    if (!editor) return unavailable();
     const uri = /^file:\/\//iu.test(targetPath) ? parseFileUrlHref(targetPath) : null;
     const { line, column } = uri ? splitFilePathPosition("", uri.hash) : {};
+    const cwd = uri ? safeDecodeURIComponent(uri.path) : targetPath;
+    if (remote.mode !== "local-exec") {
+      const position = uri
+        ? { path: cwd, line, column }
+        : options?.exactPath
+          ? { path: cwd }
+          : splitFilePathPosition(cwd);
+      const outcome = await openRemoteEditorOutcome(remote, {
+        environmentId,
+        editor,
+        absolutePath: position.path,
+        isFile:
+          options?.isFile ??
+          (uri !== null || options?.exactPath === true || position.line !== undefined),
+        ...(position.line === undefined ? {} : { line: position.line }),
+        ...(position.column === undefined ? {} : { column: position.column }),
+      });
+      if (outcome === "cancelled") return AsyncResult.failure(Cause.interrupt());
+      if (outcome === "unavailable") return unavailable();
+      persistPreferredEditor(editor);
+      return AsyncResult.success(editor);
+    }
+    persistPreferredEditor(editor);
     const result = await openInEditor({
       environmentId,
       input: {
-        cwd: uri ? safeDecodeURIComponent(uri.path) : targetPath,
+        cwd,
         ...(uri ? { position: { line, column } } : options?.exactPath ? { position: {} } : {}),
         editor,
         ...(projectRoot ? { projectRoot } : {}),
       },
     });
     return mapAtomCommandResult(result, () => editor);
+  };
+  return {
+    open,
+    editorIds,
+    canOpen: isResolved && (remote.mode === "local-exec" ? canOperateHost : editorIds.length > 0),
   };
 }

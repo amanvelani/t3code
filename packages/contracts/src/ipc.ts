@@ -1149,6 +1149,21 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export const DesktopVscodeTunnelExtensionInputSchema = Schema.Struct({
+  editor: Schema.Literals(["vscode", "vscode-insiders"]),
+  install: Schema.Boolean,
+});
+export type DesktopVscodeTunnelExtensionInput = typeof DesktopVscodeTunnelExtensionInputSchema.Type;
+
+export const DesktopVscodeTunnelExtensionResultSchema = Schema.Literals([
+  "missing-editor",
+  "missing-extension",
+  "ready",
+  "failed",
+]);
+export type DesktopVscodeTunnelExtensionResult =
+  typeof DesktopVscodeTunnelExtensionResultSchema.Type;
+
 export interface DesktopBridge {
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
@@ -1275,6 +1290,9 @@ export interface DesktopBridge {
   openSystemSettings: (pane: SystemSettingsPane) => Promise<boolean>;
   checkSystemPermission: (pane: SystemSettingsPane) => Promise<boolean>;
   probeRemoteEditors: () => Promise<readonly EditorId[]>;
+  vscodeTunnelExtension?: (
+    input: DesktopVscodeTunnelExtensionInput,
+  ) => Promise<DesktopVscodeTunnelExtensionResult>;
   /**
    * Pastes the clipboard in the focused page of the main window, or of the thread pop-out
    * `threadPopoutName`. Does nothing when another window has the keyboard by then.

@@ -463,6 +463,7 @@ import {
   TextGeneratorError,
 } from "./settings.ts";
 import { DevTunnelConnectToken, DevTunnelError, DevTunnelState } from "./devTunnel.ts";
+import { VscodeTunnelInput, VscodeTunnelState } from "./vscodeTunnel.ts";
 import {
   WorkflowAnswerInput,
   WorkflowRequestError,
@@ -666,6 +667,7 @@ export const WS_METHODS = {
   serverGetDatabaseStorage: "server.getDatabaseStorage",
   serverSubscribeDevTunnel: "server.subscribeDevTunnel",
   serverSetDevTunnelEnabled: "server.setDevTunnelEnabled",
+  serverVscodeTunnel: "server.vscodeTunnel",
   serverReclaimDatabaseSpace: "server.reclaimDatabaseSpace",
   serverIssueDevTunnelToken: "server.issueDevTunnelToken",
   peerLinksList: "peerLinks.list",
@@ -1203,6 +1205,12 @@ const WsServerSetDevTunnelEnabledRpc = Rpc.make(WS_METHODS.serverSetDevTunnelEna
   payload: Schema.Struct({ enabled: Schema.Boolean }),
   success: DevTunnelState,
   error: Schema.Union([DevTunnelError, EnvironmentAuthorizationError]),
+});
+
+const WsServerVscodeTunnelRpc = Rpc.make(WS_METHODS.serverVscodeTunnel, {
+  payload: VscodeTunnelInput,
+  success: VscodeTunnelState,
+  error: EnvironmentAuthorizationError,
 });
 
 const WsServerIssueDevTunnelTokenRpc = Rpc.make(WS_METHODS.serverIssueDevTunnelToken, {
@@ -2865,6 +2873,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetDatabaseStorageRpc,
   WsServerSubscribeDevTunnelRpc,
   WsServerSetDevTunnelEnabledRpc,
+  WsServerVscodeTunnelRpc,
   WsServerGetSettingsRpc,
   WsServerReclaimDatabaseSpaceRpc,
   WsServerIssueDevTunnelTokenRpc,

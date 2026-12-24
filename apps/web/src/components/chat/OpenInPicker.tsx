@@ -1,8 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { buildRemoteOpenUrl, EditorId } from "@t3tools/contracts/editor";
+import { EditorId } from "@t3tools/contracts/editor";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT, useMessages } from "gt-react";
 import { memo, use, useRef } from "react";
 import { BackgroundThreadContext } from "./backgroundThread";
@@ -12,11 +12,11 @@ import { usePreferredEditor } from "../../editorPreferences";
 import { editorLabelForPlatform } from "../../editorLabels";
 import type { MessageResolver } from "../../i18n/messages";
 import {
-  openRemoteEditorUrl,
-  useRemoteCapableEditors,
+  supportsRemoteEditorLinks,
   useRemoteOpenHint,
-  useRemoteOpenState,
+  useRemoteOpenResolution,
 } from "../../remoteOpen";
+import { openRemoteEditor, useRemoteEditorIds } from "~/remoteEditor";
 import { environmentCatalog } from "../../connection/catalog";
 import { ChevronDownIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 
@@ -85,41 +85,36 @@ export const OpenInPicker = memo(function OpenInPicker({
   const ActionGroup = isPanel ? "div" : Group;
   const panelAnchorRef = useRef<HTMLDivElement | null>(null);
   const openInEditorMutation = useAtomCommand(shellEnvironment.openInEditor, "open in editor");
-  const remote = useRemoteOpenState(environmentId);
+  const { state: remote, isResolved } = useRemoteOpenResolution(environmentId);
   const canOperateHost = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const isHostEditorDenied = remote.mode === "local-exec" && !canOperateHost;
-  const canOpenEditor = remote.mode !== "remote-unavailable" && !isHostEditorDenied;
+  const canOpenEditor = isResolved && remote.mode !== "remote-unavailable" && !isHostEditorDenied;
   const [menuOpen, setMenuOpen] = useComposerMenuState(isHostEditorDenied);
-  const remoteCapableEditors = useRemoteCapableEditors();
+  const remoteEditorIds = useRemoteEditorIds(environmentId, remote);
   const [remoteHintSeen, markRemoteHintSeen] = useRemoteOpenHint();
   const environmentLabel = useAtomValue(
     environmentCatalog.catalogValueAtom,
     (catalog) => catalog.entries.get(environmentId)?.target.label ?? null,
   );
   // Remote editors run on the viewing machine; only desktop can probe that PATH.
-  const effectiveEditors = remote.mode === "local-exec" ? availableEditors : remoteCapableEditors;
+  const effectiveEditors = remote.mode === "local-exec" ? availableEditors : remoteEditorIds;
   const [preferredEditor, setPreferredEditor] = usePreferredEditor(effectiveEditors);
   const isEditorUnavailable = (editor: EditorId | null) =>
     editor === "file-manager" && fileManagerAction === "unavailable";
 
   const openInEditor = async (editorId: EditorId | null): Promise<boolean> => {
-    if (!openInCwd) return false;
+    if (!openInCwd || !canOpenEditor) return false;
     const editor = editorId ?? preferredEditor;
-    if (!editor || isEditorUnavailable(editor)) return false;
-    if (remote.mode === "remote-unavailable") return false;
-    if (remote.mode === "remote-links") {
-      const url = buildRemoteOpenUrl({
+    if (!editor || !effectiveEditors.includes(editor) || isEditorUnavailable(editor)) return false;
+    if (remote.mode !== "local-exec") {
+      const opened = await openRemoteEditor(remote, {
+        environmentId,
         editor,
-        ...remote.host,
         absolutePath: openInCwd,
         isFile: openInCwdIsFile,
       });
-      if (url === undefined) return false;
-      // Only record hint-seen/preferred when the shell actually accepted
-      // the URL (an older desktop build can refuse the editor scheme).
-      const opened = await openRemoteEditorUrl(url);
       if (!opened) return false;
-      markRemoteHintSeen();
+      if (remote.mode === "remote-links") markRemoteHintSeen();
       setPreferredEditor(editor);
       return true;
     }
@@ -151,11 +146,15 @@ export const OpenInPicker = memo(function OpenInPicker({
       ? environmentLabel !== null
         ? gt`No SSH route to ${{ environment: environmentLabel }}`
         : gt`No SSH route to this machine`
-      : remote.mode === "remote-links" && options.length === 0
-        ? environmentLabel !== null
-          ? gt`Open from a computer to edit on ${{ environment: environmentLabel }}`
-          : gt`Open from a computer to edit on this machine`
-        : null;
+      : remote.mode === "remote-tunnel" &&
+          options.length === 0 &&
+          supportsRemoteEditorLinks(navigator)
+        ? gt`This connection cannot set up a VS Code tunnel`
+        : remote.mode !== "local-exec" && options.length === 0
+          ? environmentLabel !== null
+            ? gt`Open from a computer to edit on ${{ environment: environmentLabel }}`
+            : gt`Open from a computer to edit on this machine`
+          : null;
 
   const editorItems = (
     <>

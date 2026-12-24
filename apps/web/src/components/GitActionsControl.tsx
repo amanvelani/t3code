@@ -92,7 +92,7 @@ import { Textarea } from "~/components/ui/textarea";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
-import { useOpenInPreferredEditor } from "~/editorPreferences";
+import { usePreferredEditorAction } from "~/editorPreferences";
 import {
   useGitStackedAction,
   useSourceControlActionRunning,
@@ -1033,14 +1033,13 @@ function CheckoutGitActionsControl({
     activeEnvironmentId,
     AuthSourceControlWriteScope,
   );
-  const canOperateThread = useEnvironmentScope(activeEnvironmentId, AuthOrchestrationOperateScope);
   const configAtom = serverEnvironment.configValueAtom(activeEnvironmentId);
   const availableEditors = useAtomValue(configAtom, (config) => config?.availableEditors);
   const offeredSourceControlProviders = useAtomValue(
     configAtom,
     (config) => config?.settings.offeredSourceControlProviders,
   );
-  const openInPreferredEditor = useOpenInPreferredEditor(
+  const preferredEditorAction = usePreferredEditorAction(
     activeEnvironmentId,
     availableEditors ?? [],
   );
@@ -1507,7 +1506,7 @@ function CheckoutGitActionsControl({
     }
     const target = joinDiffFilePath(workingTreeRoot, filePath);
     void (async () => {
-      const result = await openInPreferredEditor(target, { exactPath: true });
+      const result = await preferredEditorAction.open(target, { exactPath: true });
       if (result._tag === "Success" || isAtomCommandInterrupted(result)) {
         return;
       }
@@ -2031,7 +2030,7 @@ function CheckoutGitActionsControl({
                                   className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left enabled:cursor-pointer"
                                   disabled={
                                     !isEditingFiles &&
-                                    (!canOperateThread || workingTreeRoot === null)
+                                    (!preferredEditorAction.canOpen || workingTreeRoot === null)
                                   }
                                   aria-label={
                                     isEditingFiles

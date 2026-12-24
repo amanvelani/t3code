@@ -1645,6 +1645,13 @@ const SETTINGS_SEARCH_ITEMS = [
     localBackendManagementOnly: true,
   },
   {
+    id: "vscode-tunnel",
+    title: msg("VS Code tunnel"),
+    to: "/settings/access",
+    environmentOnly: true,
+    searchTerms: [msg("VS Code Remote Tunnels setup repair disable editor")],
+  },
+  {
     id: "wsl-backend",
     title: msg("WSL backend"),
     to: "/settings/access",

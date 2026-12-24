@@ -61,6 +61,54 @@ describe("ElectronShell", () => {
     }).pipe(Effect.provide(ElectronShell.layer)),
   );
 
+  it.effect("opens VS Code tunnel folders and positioned files", () =>
+    Effect.gen(function* () {
+      openExternalMock.mockResolvedValue(undefined);
+      const urls = [
+        "vscode://vscode-remote/tunnel+dev-box_1/work/My%20Project?windowId=_blank",
+        "vscode-insiders://vscode-remote/tunnel+DEV-2/C%3A/repo/some%23file.ts:5:10",
+        "vscode://vscode-remote/tunnel+dev-box_1/?windowId=_blank",
+      ];
+      const shell = yield* ElectronShell.ElectronShell;
+      const results = yield* Effect.forEach(urls, (url) => shell.openExternal(url));
+
+      assert.deepEqual(results, [true, true, true]);
+      assert.deepEqual(
+        openExternalMock.mock.calls,
+        urls.map((url) => [url]),
+      );
+    }).pipe(Effect.provide(ElectronShell.layer)),
+  );
+
+  it.effect("rejects malformed VS Code tunnel links and other tunnel handlers", () =>
+    Effect.gen(function* () {
+      const shell = yield* ElectronShell.ElectronShell;
+      const urls = [
+        "cursor://vscode-remote/tunnel+dev-box/work",
+        "vscode://remote-tunnels/tunnel+dev-box/work",
+        "vscode://vscode-remote@unrelated/tunnel+dev-box/work",
+        "vscode://@vscode-remote/tunnel+dev-box/work",
+        "vscode://vscode-remote:80/tunnel+dev-box/work",
+        "vscode://vscode-remote/tunnel+/work",
+        "vscode://vscode-remote/tunnel+toolong012345678901234/work",
+        "vscode://vscode-remote/tunnel+dev%2Fbox/work",
+        "vscode://vscode-remote/tunnel+dev%40box/work",
+        "vscode://vscode-remote/tunnel+dev+box/work",
+        "vscode://vscode-remote/tunnel+dev-box",
+        "vscode://vscode-remote/other/../tunnel+dev-box/work",
+        "vscode://vscode-remote/tunnel+one/../tunnel+two/work",
+        "vscode://vscode-remote/tunnel+dev-box/work%00",
+        "vscode://vscode-remote/tunnel+dev-box/work%5Cfile",
+        "vscode://vscode-remote/tunnel+dev-box/work?windowId=_blank&windowId=2",
+        "vscode-insiders://vscode-remote/tunnel+dev-box/work#fragment",
+      ];
+      const results = yield* Effect.forEach(urls, (url) => shell.openExternal(url));
+
+      assert.isTrue(results.every((opened) => !opened));
+      assert.equal(openExternalMock.mock.calls.length, 0);
+    }).pipe(Effect.provide(ElectronShell.layer)),
+  );
+
   it.effect("does not open editor URLs that are not absolute local file links", () =>
     Effect.gen(function* () {
       openExternalMock.mockResolvedValue(undefined);
