@@ -47,6 +47,11 @@ export const PROVIDER_PRESENTATION: Record<UsageProviderKind, UsageProviderPrese
     color: "#4d9f8a",
     driverKind: ProviderDriverKind.make("pi"),
   },
+  githubCopilot: {
+    label: "GitHub Copilot",
+    color: "#be62bb",
+    driverKind: ProviderDriverKind.make("githubCopilot"),
+  },
   muse: {
     label: "Muse Code",
     color: "#0866ff",
@@ -54,7 +59,7 @@ export const PROVIDER_PRESENTATION: Record<UsageProviderKind, UsageProviderPrese
   },
   copilot: {
     // oxlint-disable-next-line t3code/no-untranslated-copy -- provider name
-    label: "GitHub Copilot",
+    label: "GitHub Copilot (ACP)",
     color: "#8957e5",
     driverKind: ProviderDriverKind.make("acpRegistry"),
     acpRegistryAgentId: "github-copilot-cli",

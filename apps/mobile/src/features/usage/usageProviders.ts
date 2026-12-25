@@ -12,6 +12,7 @@ export const PROVIDER_ORDER: readonly UsageProviderKind[] = [
   "opencode",
   "antigravity",
   "pi",
+  "githubCopilot",
   "muse",
   "copilot",
 ];
@@ -29,8 +30,9 @@ export const PROVIDER_LABEL: Record<UsageProviderKind, string> = {
   opencode: "OpenCode",
   antigravity: "Antigravity",
   pi: "Pi",
+  githubCopilot: "GitHub Copilot",
   muse: "Muse Code",
-  copilot: "GitHub Copilot",
+  copilot: "GitHub Copilot (ACP)",
 };
 
 export function useProviderColors(): Record<UsageProviderKind, string> {

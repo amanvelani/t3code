@@ -528,6 +528,17 @@ const migrationEntries = [
   ],
   [183, "RefreshEscapeSearchText", () => import("./Migrations/183_RefreshEscapeSearchText.ts")],
   [184, "WorkflowStepMessage", () => import("./Migrations/184_WorkflowStepMessage.ts")],
+  [
+    185,
+    "DeletedThreadCleanupClaims",
+    () => import("./Migrations/185_DeletedThreadCleanupClaims.ts"),
+  ],
+  [
+    186,
+    "LatestAuthoredMessageIndex",
+    () => import("./Migrations/186_LatestAuthoredMessageIndex.ts"),
+  ],
+  [187, "FewerEventIndexWrites", () => import("./Migrations/187_FewerEventIndexWrites.ts")],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
@@ -535,7 +546,7 @@ export const migrationManifest = migrationEntries.map(([id, name]) => [id, name]
 // Startup screens warn before steps that scan or rewrite every turn item, event, or message.
 const LONG_MIGRATION_IDS: ReadonlySet<number> = new Set([
   62, 64, 66, 68, 70, 71, 74, 75, 83, 84, 87, 88, 90, 94, 96, 97, 101, 132, 135, 136, 141, 151, 155,
-  163, 165, 167, 170, 183,
+  163, 165, 167, 170, 183, 186, 187,
 ]);
 
 // The newest migration that can outlast the fixed 30-minute deadline of older service launchers on
@@ -752,7 +763,8 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   const executedMigrations: Array<readonly [id: number, name: string]> = [...previewMigrations];
   yield* Effect.gen(function* () {
     const prefetch =
-      latestRecordedId > 0 && pending.some(([id]) => id === 141 || id === 151 || id === 155)
+      latestRecordedId > 0 &&
+      pending.some(([id]) => id === 141 || id === 151 || id === 155 || id === 187)
         ? yield* migrationPrefetch()
         : undefined;
     for (const [index, [id, name]] of pending.entries()) {
