@@ -8,10 +8,9 @@ type UsageProviderPresentation = {
   readonly label: string;
   readonly color: string;
   readonly driverKind: ProviderDriverKind;
-  readonly acpRegistryAgentId?: string;
 };
 
-export const PROVIDER_PRESENTATION: Record<UsageProviderKind, UsageProviderPresentation> = {
+export const PROVIDER_PRESENTATION = {
   codex: {
     label: "Codex",
     color: "var(--contrast-foreground)",
@@ -57,14 +56,7 @@ export const PROVIDER_PRESENTATION: Record<UsageProviderKind, UsageProviderPrese
     color: "#0866ff",
     driverKind: ProviderDriverKind.make("muse"),
   },
-  copilot: {
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- provider name
-    label: "GitHub Copilot (ACP)",
-    color: "#8957e5",
-    driverKind: ProviderDriverKind.make("acpRegistry"),
-    acpRegistryAgentId: "github-copilot-cli",
-  },
-};
+} satisfies Record<UsageProviderKind, UsageProviderPresentation>;
 
 export const PROVIDER_ORDER = Object.keys(PROVIDER_PRESENTATION) as UsageProviderKind[];
 

@@ -14,7 +14,6 @@ export const PROVIDER_ORDER: readonly UsageProviderKind[] = [
   "pi",
   "githubCopilot",
   "muse",
-  "copilot",
 ];
 
 export function usageProviderKind(driver: string): UsageProviderKind | null {
@@ -32,7 +31,6 @@ export const PROVIDER_LABEL: Record<UsageProviderKind, string> = {
   pi: "Pi",
   githubCopilot: "GitHub Copilot",
   muse: "Muse Code",
-  copilot: "GitHub Copilot (ACP)",
 };
 
 export function useProviderColors(): Record<UsageProviderKind, string> {

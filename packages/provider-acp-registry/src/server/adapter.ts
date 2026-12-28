@@ -13,9 +13,7 @@ import { extractOpenCodeElicitationForm } from "./opencodeAcp.ts";
 import { extractAcpSubagentSessionEvent } from "./subagentSessions.ts";
 import {
   copilotClientCapabilitiesMeta,
-  copilotSteering,
   extractCopilotSubagentUpdate,
-  isCopilotAgent,
   isCopilotLostSessionError,
   makeCopilotSubagentRouting,
 } from "./copilotAcp.ts";
@@ -232,7 +230,11 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
       /^opencode(?:-v2)?(\.exe|\.cmd)?$/i.test(
         options.settings.commandPath.split(/[\\/]/).pop() ?? "",
       ));
-  const isCopilot = isCopilotAgent(options.settings);
+  // Local installs launch the `copilot` binary directly with no registry id.
+  const isCopilot =
+    registryAgentId === "github-copilot-cli" ||
+    (options.settings.source === "local" &&
+      /^copilot(\.exe|\.cmd)?$/i.test(options.settings.commandPath.split(/[\\/]/).pop() ?? ""));
   const isKimi =
     registryAgentId === "kimi-code" ||
     (options.settings.source === "local" &&
@@ -276,16 +278,11 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
     copilotRouting !== undefined || prefersHttpMcpTransport(options.settings);
   const flavor: AcpAdapterFlavor = {
     driver: ACP_REGISTRY_PROVIDER,
-    // Older Copilot versions cancel background agents on interrupt.
-    ...(isCopilot ? { steering: copilotSteering } : {}),
+    // Cancelling a Copilot prompt also kills the background agents it started.
     capabilities: isCopilot
       ? {
           ...AcpProviderCapabilities,
-          turns: {
-            ...AcpProviderCapabilities.turns,
-            supportsSteeringByInterruptRestart: false,
-            activeSteeringAcceptsAttachments: false,
-          },
+          turns: { ...AcpProviderCapabilities.turns, supportsSteeringByInterruptRestart: false },
         }
       : AcpProviderCapabilities,
     customModels: readCustomModelEntries(options.settings.customModels).map((entry) => entry.slug),

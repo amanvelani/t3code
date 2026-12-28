@@ -1192,23 +1192,6 @@ describe("UsageService", () => {
           const restarted = yield* UsageService.make;
           assert.strictEqual(totalOutputTokens(yield* read(restarted)), 80);
           yield* restarted.awaitPersisted;
-          yield* config.updateSettings({
-            providerInstances: {
-              ...(yield* config.getSettings).providerInstances,
-              [ProviderInstanceId.make("copilot-acp")]: {
-                driver: ProviderDriverKind.make("acpRegistry"),
-                enabled: true,
-                usageAccess: "allowed",
-                config: { agentId: "github-copilot-cli" },
-                environment: [
-                  { name: "COPILOT_HOME", value: NodePath.dirname(root), sensitive: false },
-                ],
-              },
-            },
-          });
-          const shared = yield* read(restarted);
-          assert.strictEqual(totalOutputTokens(shared), 80);
-          assert.strictEqual(shared.buckets[0]?.provider, "copilot");
           yield* setAccess("allowed", NodePath.join(home, "other-copilot"));
           const moved = yield* UsageService.make;
           assert.isEmpty((yield* moved.readSummary({ ...WINDOW, provisional: true })).buckets);

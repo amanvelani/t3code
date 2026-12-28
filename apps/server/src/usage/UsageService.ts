@@ -961,8 +961,7 @@ export const make = Effect.gen(function* () {
         }
         const key = `${provider}\0${dir}`;
         const uniqueRoots = roots.filter((root) => {
-          // The ACP and built-in Copilot drivers can read the same session logs.
-          const rootKey = `${provider === "githubCopilot" ? "copilot" : provider}\0${root}`;
+          const rootKey = `${provider}\0${root}`;
           if (seenRoots.has(rootKey)) return false;
           seenRoots.add(rootKey);
           return true;

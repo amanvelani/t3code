@@ -11,7 +11,6 @@ export const PROVIDER_ORDER: readonly UsageProviderKind[] = [
   "antigravity",
   "pi",
   "githubCopilot",
-  "copilot",
   "muse",
 ];
 
@@ -29,6 +28,5 @@ export const PROVIDER_LABEL: Record<UsageProviderKind, string> = {
   antigravity: "Antigravity",
   pi: "Pi",
   githubCopilot: "GitHub Copilot",
-  copilot: "GitHub Copilot (ACP)",
   muse: "Muse Code",
 };
