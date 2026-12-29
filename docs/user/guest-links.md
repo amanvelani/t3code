@@ -23,7 +23,7 @@ If you don't recognize a request, choose **Stop sharing**. If the guest closes t
 
 Guest messages appear at the end of the thread (**Request** in the sidebar). Choose **Send** to run a normal turn in the thread's current permission mode, or **Dismiss**. Review text and files first.
 
-Choose **Stop sharing** to revoke access. Archiving the thread also ends the share. Turning off Guest links pauses access on that machine.
+Choose **Stop sharing** in the thread to revoke access. To see every thread a machine shares, open **Settings → Sharing & access** and pick the machine (on mobile: **Settings → Environments**, then the machine). **Shared threads** lists each link that has not expired, used or not, with its own **Stop sharing**. Archiving the thread or creating a new link also ends the share. Turning off Guest links pauses access on that machine.
 
 ## What guests can see and attach
 

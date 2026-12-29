@@ -4,7 +4,7 @@ The fork publishes Windows x64 installers through `.github/workflows/desktop-rel
 Dispatch it on the release commit with the version. Its Linux job builds the CLI runtime bundled
 for WSL in the Windows installer.
 
-Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds).
+Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds). Changing the label strands macOS installs older than `keepMacAppName` in `DesktopUpdates.ts`: they are renamed and do not relaunch, so wait until few remain.
 
 ## Channels and triggers
 
